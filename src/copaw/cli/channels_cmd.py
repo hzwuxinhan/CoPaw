@@ -15,7 +15,6 @@ from ..config.config import (
     Config,
     ConsoleConfig,
     DiscordConfig,
-    DingTalkConfig,
     FeishuConfig,
     IMessageChannelConfig,
     QQConfig,
@@ -39,7 +38,6 @@ _SECRET_FIELDS = {
 _ALL_CHANNEL_NAMES = {
     "imessage": "iMessage",
     "discord": "Discord",
-    "dingtalk": "DingTalk",
     "feishu": "Feishu",
     "qq": "QQ",
     "console": "Console",
@@ -269,46 +267,6 @@ def configure_discord(current_config: DiscordConfig) -> DiscordConfig:
     return current_config
 
 
-def configure_dingtalk(current_config: DingTalkConfig) -> DingTalkConfig:
-    """Configure DingTalk channel interactively."""
-    click.echo("\n=== Configure DingTalk Channel ===")
-
-    enabled = prompt_confirm(
-        "Enable DingTalk channel?",
-        default=current_config.enabled,
-    )
-
-    if not enabled:
-        current_config.enabled = False
-        return current_config
-
-    current_config.enabled = True
-
-    bot_prefix = click.prompt(
-        "Bot prefix (e.g., @bot)",
-        default=current_config.bot_prefix or "[BOT]",
-        type=str,
-    )
-    current_config.bot_prefix = bot_prefix
-
-    client_id = click.prompt(
-        "DingTalk Client ID",
-        default=current_config.client_id or "",
-        type=str,
-    )
-    current_config.client_id = client_id
-
-    client_secret = click.prompt(
-        "DingTalk Client Secret",
-        default=current_config.client_secret or "",
-        hide_input=True,
-        type=str,
-    )
-    current_config.client_secret = client_secret
-
-    return current_config
-
-
 def configure_feishu(current_config: FeishuConfig) -> FeishuConfig:
     """Configure Feishu channel interactively."""
     click.echo("\n=== Configure Feishu Channel ===")
@@ -420,7 +378,6 @@ def configure_console(current_config: ConsoleConfig) -> ConsoleConfig:
 _ALL_CHANNEL_CONFIGURATORS = {
     "imessage": ("iMessage", configure_imessage),
     "discord": ("Discord", configure_discord),
-    "dingtalk": ("DingTalk", configure_dingtalk),
     "feishu": ("Feishu", configure_feishu),
     "qq": ("QQ", configure_qq),
     "console": ("Console", configure_console),
@@ -593,7 +550,7 @@ def configure_channels_interactive(config: Config) -> None:
 @click.group("channels")
 def channels_group() -> None:
     """Manage channel configuration
-    (iMessage/Discord/DingTalk/Feishu/QQ/Console)."""
+    (iMessage/Discord/Feishu/QQ/Console)."""
 
 
 def _channel_config_fields(ch):

@@ -223,12 +223,18 @@ app.include_router(
 if os.path.isdir(_CONSOLE_STATIC_DIR):
     _console_path = Path(_CONSOLE_STATIC_DIR)
 
+    @app.get("/logo.svg")
+    def _console_logo_svg():
+        f = _console_path / "logo.svg"
+        if f.is_file():
+            return FileResponse(f, media_type="image/svg+xml")
+        raise HTTPException(status_code=404, detail="Not Found")
+
     @app.get("/logo.png")
     def _console_logo():
-        f = _console_path / "logo.png"
+        f = _console_path / "logo.svg"
         if f.is_file():
-            return FileResponse(f, media_type="image/png")
-
+            return FileResponse(f, media_type="image/svg+xml")
         raise HTTPException(status_code=404, detail="Not Found")
 
     @app.get("/copaw-symbol.svg")

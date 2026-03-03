@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { message } from "@agentscope-ai/design";
 import api from "../../../api";
-import type { MCPClientInfo } from "../../../api/types";
+import type { MCPClientInfo, BuiltinMCPInfo } from "../../../api/types";
 import { useTranslation } from "react-i18next";
 
 export function useMCP() {
   const { t } = useTranslation();
   const [clients, setClients] = useState<MCPClientInfo[]>([]);
+  const [builtinServers, setBuiltinServers] = useState<BuiltinMCPInfo[]>([]);
   const [loading, setLoading] = useState(false);
 
   const loadClients = useCallback(async () => {
@@ -22,9 +23,36 @@ export function useMCP() {
     }
   }, [t]);
 
+  const loadBuiltinServers = useCallback(async () => {
+    try {
+      const data = await api.listBuiltinMCPServers();
+      setBuiltinServers(data);
+    } catch (error) {
+      console.error("Failed to load built-in MCP servers:", error);
+    }
+  }, []);
+
   useEffect(() => {
     loadClients();
-  }, [loadClients]);
+    loadBuiltinServers();
+  }, [loadClients, loadBuiltinServers]);
+
+  const installBuiltinServer = useCallback(
+    async (key: string) => {
+      try {
+        await api.installBuiltinMCPServer(key);
+        message.success(t("mcp.installSuccess"));
+        await loadClients();
+        await loadBuiltinServers();
+        return true;
+      } catch (error: any) {
+        const errorMsg = error?.message || t("mcp.installError");
+        message.error(errorMsg);
+        return false;
+      }
+    },
+    [t, loadClients, loadBuiltinServers],
+  );
 
   const createClient = useCallback(
     async (
@@ -49,6 +77,7 @@ export function useMCP() {
         });
         message.success(t("mcp.createSuccess"));
         await loadClients();
+        await loadBuiltinServers();
         return true;
       } catch (error: any) {
         const errorMsg = error?.message || t("mcp.createError");
@@ -56,7 +85,7 @@ export function useMCP() {
         return false;
       }
     },
-    [t, loadClients],
+    [t, loadClients, loadBuiltinServers],
   );
 
   const updateClient = useCallback(
@@ -110,19 +139,22 @@ export function useMCP() {
         await api.deleteMCPClient(client.key);
         message.success(t("mcp.deleteSuccess"));
         await loadClients();
+        await loadBuiltinServers();
       } catch (error) {
         message.error(t("mcp.deleteError"));
       }
     },
-    [t, loadClients],
+    [t, loadClients, loadBuiltinServers],
   );
 
   return {
     clients,
+    builtinServers,
     loading,
     createClient,
     updateClient,
     toggleEnabled,
     deleteClient,
+    installBuiltinServer,
   };
 }

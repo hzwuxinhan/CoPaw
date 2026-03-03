@@ -35,7 +35,7 @@ export function ProviderConfigModal({
   const [testing, setTesting] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
   const [form] = Form.useForm<ProviderConfigRequest>();
-  const canEditBaseUrl = provider.needs_base_url || provider.id === "ollama";
+  const baseUrlRequired = provider.needs_base_url;
 
   const apiKeyExtra = useMemo(() => {
     if (provider.current_api_key) {
@@ -211,38 +211,29 @@ export function ProviderConfigModal({
         <Form.Item
           name="base_url"
           label="Base URL"
-          rules={
-            canEditBaseUrl
+          rules={[
+            ...(baseUrlRequired
               ? [
-                  ...(provider.needs_base_url
-                    ? [
-                        {
-                          required: true,
-                          message: t("models.pleaseEnterBaseURL"),
-                        },
-                      ]
-                    : []),
-                  { type: "url", message: t("models.pleaseEnterValidURL") },
+                  {
+                    required: true,
+                    message: t("models.pleaseEnterBaseURL"),
+                  },
                 ]
-              : []
-          }
+              : []),
+            { type: "url", message: t("models.pleaseEnterValidURL") },
+          ]}
           extra={
-            canEditBaseUrl
-              ? provider.id === "azure-openai"
-                ? t("models.azureEndpointHint")
-                : t("models.openAIEndpoint")
-              : undefined
+            provider.id === "azure-openai"
+              ? t("models.azureEndpointHint")
+              : t("models.openAIEndpoint")
           }
         >
           <Input
             placeholder={
-              canEditBaseUrl
-                ? provider.id === "azure-openai"
-                  ? "https://<resource>.openai.azure.com/openai/v1"
-                  : "http://localhost:11434/v1"
-                : ""
+              provider.id === "azure-openai"
+                ? "https://<resource>.openai.azure.com/openai/v1"
+                : provider.current_base_url || "https://api.example.com/v1"
             }
-            disabled={!canEditBaseUrl}
           />
         </Form.Item>
 

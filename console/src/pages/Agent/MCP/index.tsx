@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Button, Empty, Modal } from "@agentscope-ai/design";
+import { Button, Card, Empty, Modal } from "@agentscope-ai/design";
+import { DownloadOutlined } from "@ant-design/icons";
+import { Server } from "lucide-react";
 import type { MCPClientInfo } from "../../../api/types";
 import { MCPClientCard } from "./components";
 import { useMCP } from "./useMCP";
 import { useTranslation } from "react-i18next";
+import styles from "./index.module.less";
 
 type MCPTransport = "stdio" | "streamable_http" | "sse";
 
@@ -52,13 +55,16 @@ function MCPPage() {
   const { t } = useTranslation();
   const {
     clients,
+    builtinServers,
     loading,
     toggleEnabled,
     deleteClient,
     createClient,
     updateClient,
+    installBuiltinServer,
   } = useMCP();
   const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const [installingKey, setInstallingKey] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newClientJson, setNewClientJson] = useState(`{
   "mcpServers": {
@@ -157,6 +163,8 @@ function MCPPage() {
     }
   };
 
+  const uninstalledBuiltin = builtinServers.filter((s) => !s.installed);
+
   return (
     <div style={{ padding: 24 }}>
       <div
@@ -180,13 +188,72 @@ function MCPPage() {
         </Button>
       </div>
 
+      {/* Built-in MCP servers section */}
+      {uninstalledBuiltin.length > 0 && (
+        <div style={{ marginBottom: 24 }}>
+          <h3 className={styles.builtinSectionTitle}>
+            {t("mcp.builtinTitle")}
+          </h3>
+          <p className={styles.builtinSectionDesc}>
+            {t("mcp.builtinDescription")}
+          </p>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+              gap: 12,
+            }}
+          >
+            {uninstalledBuiltin.map((server) => (
+              <Card
+                key={server.key}
+                className={styles.builtinCard}
+                hoverable
+              >
+                <div className={styles.builtinCardBody}>
+                  <div className={styles.builtinCardInfo}>
+                    <span className={styles.fileIcon}>
+                      <Server style={{ color: "#8c8c8c", fontSize: 18 }} />
+                    </span>
+                    <div className={styles.builtinCardInfoText}>
+                      <h4 className={styles.builtinCardName}>{server.name}</h4>
+                      <p className={styles.builtinCardDesc}>
+                        {server.description}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    className={styles.builtinCardInstallBtn}
+                    type="primary"
+                    size="small"
+                    icon={<DownloadOutlined />}
+                    loading={installingKey === server.key}
+                    disabled={!!installingKey}
+                    onClick={async () => {
+                      setInstallingKey(server.key);
+                      try {
+                        await installBuiltinServer(server.key);
+                      } finally {
+                        setInstallingKey(null);
+                      }
+                    }}
+                  >
+                    {t("mcp.install")}
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div style={{ textAlign: "center", padding: 60 }}>
           <p style={{ color: "#999" }}>{t("common.loading")}</p>
         </div>
-      ) : clients.length === 0 ? (
+      ) : clients.length === 0 && uninstalledBuiltin.length === 0 ? (
         <Empty description={t("mcp.emptyState")} />
-      ) : (
+      ) : clients.length === 0 ? null : (
         <div
           style={{
             display: "grid",

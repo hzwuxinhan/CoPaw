@@ -8,8 +8,8 @@ export function isDev(): boolean {
 
 /**
  * Resolve the path to the bundled Python runtime.
- * - Dev: <project>/desktop/runtime/venv
- * - Packaged: <app>/Contents/Resources/runtime/venv
+ * - Dev: <project>/desktop/runtime
+ * - Packaged: <app>/Contents/Resources/runtime
  */
 export function getRuntimeDir(): string {
   if (isDev()) {
@@ -19,15 +19,15 @@ export function getRuntimeDir(): string {
 }
 
 export function getPythonPath(): string {
-  return path.join(getRuntimeDir(), "venv", "bin", "python");
+  return path.join(getRuntimeDir(), "python", "bin", "python3");
 }
 
 export function getCopawBin(): string {
-  return path.join(getRuntimeDir(), "venv", "bin", "copaw");
+  return path.join(getRuntimeDir(), "python", "bin", "copaw");
 }
 
 export function getWorkingDir(): string {
-  return path.join(app.getPath("home"), ".copaw");
+  return app.getPath("userData");
 }
 
 /**

@@ -1,8 +1,11 @@
-import { app, BrowserWindow, dialog } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import path from "path";
 import { startBackend, stopBackend, getBackendPort } from "./backend";
 import { showSplash, updateSplashStatus, closeSplash } from "./splash";
 import { buildMenu } from "./menu";
+import { openArenaLoginWindow } from "./arena-auth";
+import { subscribeToBackendEvents, stopNotificationSubscription } from "./notifications";
+import { DocumentDetector } from "./document-detector";
 
 process.on("uncaughtException", (err) => {
   console.error("[main] Uncaught exception:", err);
@@ -11,26 +14,27 @@ process.on("uncaughtException", (err) => {
 
 let mainWindow: BrowserWindow | null = null;
 let isQuitting = false;
+let docDetector: DocumentDetector | null = null;
 
 const ELECTRON_DRAG_CSS = `
   /* Sidebar top area (logo) — draggable, leave room for traffic lights */
-  .copaw-layout-sider > div:first-child {
+  .arena-layout-sider > div:first-child {
     -webkit-app-region: drag;
     padding-top: 36px !important;
   }
 
   /* Header bar — draggable */
-  .copaw-layout-header {
+  .arena-layout-header {
     -webkit-app-region: drag;
   }
 
   /* All interactive elements inside drag regions — exclude from drag */
-  .copaw-layout-header button,
-  .copaw-layout-header a,
-  .copaw-layout-header .copaw-select,
-  .copaw-layout-sider .copaw-menu,
-  .copaw-layout-sider .copaw-menu-item,
-  .copaw-layout-sider a {
+  .arena-layout-header button,
+  .arena-layout-header a,
+  .arena-layout-header .arena-select,
+  .arena-layout-sider .arena-menu,
+  .arena-layout-sider .arena-menu-item,
+  .arena-layout-sider a {
     -webkit-app-region: no-drag;
   }
 `;
@@ -79,19 +83,33 @@ function createMainWindow(port: number): BrowserWindow {
 
 async function bootstrap(): Promise<void> {
   buildMenu();
-  showSplash();
-  updateSplashStatus("Initializing...");
+  await showSplash();
 
   try {
-    updateSplashStatus("Starting backend...");
-    const { port } = await startBackend((line) => {
-      if (line.includes("Uvicorn running")) {
-        updateSplashStatus("Almost ready...");
-      }
+    const { port } = await startBackend({
+      onStatus: (msg) => updateSplashStatus(msg),
+      onLog: (line) => {
+        if (line.includes("Uvicorn running")) {
+          updateSplashStatus("Almost ready...");
+        }
+      },
     });
 
     updateSplashStatus("Loading interface...");
     mainWindow = createMainWindow(port);
+
+    subscribeToBackendEvents(port, mainWindow);
+
+    docDetector = new DocumentDetector(mainWindow, port);
+    docDetector.start();
+
+    ipcMain.handle("get-version", () => app.getVersion());
+    ipcMain.handle("open-external", (_event, url: string) =>
+      shell.openExternal(url),
+    );
+    ipcMain.handle("arena:login", () => {
+      return openArenaLoginWindow(port);
+    });
   } catch (err) {
     console.error("[main] Failed to start:", err);
     updateSplashStatus("Startup failed. Check logs.");
@@ -102,7 +120,7 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-app.setName("CoPaw");
+app.setName("Arena AI Client");
 
 app.on("ready", bootstrap);
 
@@ -121,6 +139,8 @@ app.on("before-quit", async (e) => {
   if (isQuitting) return;
   isQuitting = true;
   e.preventDefault();
+  docDetector?.stop();
+  stopNotificationSubscription();
   await stopBackend();
   app.quit();
 });

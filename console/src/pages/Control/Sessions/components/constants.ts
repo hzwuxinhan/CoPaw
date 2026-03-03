@@ -7,7 +7,6 @@ export interface Session extends ChatSpec {
 export const CHANNEL_COLORS: Record<string, string> = {
   imessage: "blue",
   discord: "purple",
-  dingtalk: "cyan",
   feishu: "magenta",
   qq: "orange",
   telegram: "geekblue",

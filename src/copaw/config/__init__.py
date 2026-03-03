@@ -5,6 +5,7 @@ from .config import (
     ChannelConfigUnion,
     AgentsRunningConfig,
     HeartbeatConfig,
+    get_builtin_mcp_servers,
 )
 from .utils import (
     get_available_channels,
@@ -28,6 +29,7 @@ __all__ = [
     "HeartbeatConfig",
     "ConfigWatcher",
     "get_available_channels",
+    "get_builtin_mcp_servers",
     "get_config_path",
     "get_heartbeat_config",
     "get_heartbeat_query_path",

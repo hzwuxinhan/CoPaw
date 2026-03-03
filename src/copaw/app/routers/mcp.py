@@ -8,8 +8,8 @@ from typing import Dict, List, Optional, Literal
 from fastapi import APIRouter, Body, HTTPException, Path
 from pydantic import BaseModel, Field
 
-from ...config import load_config, save_config
-from ...config.config import MCPClientConfig
+from ...config import load_config, save_config, get_builtin_mcp_servers
+from ...config.config import MCPClientConfig, _get_runtime_bin_dir
 
 router = APIRouter(prefix="/mcp", tags=["mcp"])
 
@@ -201,6 +201,80 @@ async def list_mcp_clients() -> List[MCPClientInfo]:
         _build_client_info(key, client)
         for key, client in config.mcp.clients.items()
     ]
+
+
+# --- Built-in MCP server discovery & one-click install ---
+
+
+class BuiltinMCPInfo(BaseModel):
+    """Built-in MCP server with installation status."""
+
+    key: str
+    name: str
+    description: str = ""
+    installed: bool = False
+    command: str = ""
+    args: List[str] = Field(default_factory=list)
+    env: Dict[str, str] = Field(default_factory=dict)
+
+
+@router.get(
+    "/builtin",
+    response_model=List[BuiltinMCPInfo],
+    summary="List available built-in MCP servers",
+)
+async def list_builtin_mcp_servers() -> List[BuiltinMCPInfo]:
+    """Return built-in MCP servers that ship with CoPaw.
+
+    Each entry indicates whether it has already been added to the
+    user's configuration (``installed``).
+    """
+    config = load_config()
+    existing_keys = set(config.mcp.clients.keys())
+    builtin = get_builtin_mcp_servers()
+    return [
+        BuiltinMCPInfo(
+            key=key,
+            name=srv.name,
+            description=srv.description,
+            installed=key in existing_keys,
+            command=srv.command,
+            args=srv.args,
+            env=srv.env,
+        )
+        for key, srv in builtin.items()
+    ]
+
+
+@router.post(
+    "/builtin/{key}",
+    response_model=MCPClientInfo,
+    summary="Install a built-in MCP server",
+    status_code=201,
+)
+async def install_builtin_mcp_server(
+    key: str = Path(..., description="Built-in server key"),
+) -> MCPClientInfo:
+    """Add a built-in MCP server to the user's configuration."""
+    builtin = get_builtin_mcp_servers()
+    if key not in builtin:
+        raise HTTPException(404, detail=f"Built-in MCP server '{key}' not found")
+
+    config = load_config()
+    if key in config.mcp.clients:
+        raise HTTPException(
+            400,
+            detail=f"MCP client '{key}' already exists in configuration",
+        )
+
+    # Download external dependencies for specific built-in servers
+    if key == "whatsapp":
+        from .whatsapp import ensure_wacli
+        await ensure_wacli(_get_runtime_bin_dir())
+
+    config.mcp.clients[key] = builtin[key]
+    save_config(config)
+    return _build_client_info(key, builtin[key])
 
 
 @router.get(

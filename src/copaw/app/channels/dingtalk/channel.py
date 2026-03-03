@@ -34,6 +34,7 @@ from agentscope_runtime.engine.schemas.agent_schemas import RunStatus
 from ..utils import file_url_to_local_path
 from ....config.config import DingTalkConfig as DingTalkChannelConfig
 from ....config.utils import get_config_path
+from ....constant import WORKING_DIR
 
 from ..base import (
     BaseChannel,
@@ -85,7 +86,7 @@ class DingTalkChannel(BaseChannel):
         client_id: str,
         client_secret: str,
         bot_prefix: str,
-        media_dir: str = "~/.copaw/media",
+        media_dir: str = "",
         on_reply_sent: OnReplySent = None,
         show_tool_details: bool = True,
     ):
@@ -98,7 +99,7 @@ class DingTalkChannel(BaseChannel):
         self.client_id = client_id
         self.client_secret = client_secret
         self.bot_prefix = bot_prefix
-        self._media_dir = Path(media_dir).expanduser()
+        self._media_dir = Path(media_dir).expanduser() if media_dir else WORKING_DIR / "media"
 
         self._client: Optional[dingtalk_stream.DingTalkStreamClient] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
@@ -132,7 +133,7 @@ class DingTalkChannel(BaseChannel):
             client_id=os.getenv("DINGTALK_CLIENT_ID", ""),
             client_secret=os.getenv("DINGTALK_CLIENT_SECRET", ""),
             bot_prefix=os.getenv("DINGTALK_BOT_PREFIX", "[BOT] "),
-            media_dir=os.getenv("DINGTALK_MEDIA_DIR", "~/.copaw/media"),
+            media_dir=os.getenv("DINGTALK_MEDIA_DIR", ""),
             on_reply_sent=on_reply_sent,
         )
 
@@ -150,7 +151,7 @@ class DingTalkChannel(BaseChannel):
             client_id=config.client_id or "",
             client_secret=config.client_secret or "",
             bot_prefix=config.bot_prefix or "[BOT] ",
-            media_dir=config.media_dir or "~/.copaw/media",
+            media_dir=config.media_dir or "",
             on_reply_sent=on_reply_sent,
             show_tool_details=show_tool_details,
         )

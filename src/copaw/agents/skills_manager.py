@@ -133,6 +133,11 @@ def sync_skills_to_working_dir(
     """
     Sync skills from builtin and customized to active_skills directory.
 
+    When *skill_names* is ``None`` (full sync), any builtin skill that was
+    previously synced to active_skills but no longer exists in the builtin
+    or customized directories will be removed automatically.  User-created
+    skills (those that never came from builtin) are never touched.
+
     Args:
         skill_names: List of skill names to sync. If None, sync all skills.
         force: If True, overwrite existing skills in active_skills.
@@ -157,6 +162,10 @@ def sync_skills_to_working_dir(
 
     # Customized skills override builtin with same name
     skills_to_sync.update(_collect_skills_from_dir(customized_skills))
+
+    # On a full sync, remove active skills whose builtin source was deleted.
+    if skill_names is None:
+        _prune_removed_builtin_skills(active_skills, skills_to_sync)
 
     # Filter by skill_names if specified
     if skill_names is not None:
@@ -202,6 +211,42 @@ def sync_skills_to_working_dir(
             )
 
     return synced_count, skipped_count
+
+
+def _prune_removed_builtin_skills(
+    active_skills: Path,
+    known_sources: dict[str, Path],
+) -> None:
+    """Remove active skills whose builtin source no longer exists.
+
+    Only removes skills that look like they originated from the builtin
+    directory (i.e. their name is NOT present in known_sources).  Skills
+    created by the user via the UI/API are kept because they will appear
+    in the customized_skills directory and therefore be part of
+    *known_sources*.
+    """
+    if not active_skills.exists():
+        return
+
+    for skill_dir in list(active_skills.iterdir()):
+        if not skill_dir.is_dir():
+            continue
+        if skill_dir.name in known_sources:
+            continue
+        # Skill exists in active_skills but not in any source — prune it
+        try:
+            shutil.rmtree(skill_dir)
+            logger.info(
+                "Removed stale skill '%s' from active_skills "
+                "(no longer in builtin or customized).",
+                skill_dir.name,
+            )
+        except Exception as e:
+            logger.error(
+                "Failed to remove stale skill '%s': %s",
+                skill_dir.name,
+                e,
+            )
 
 
 def _is_directory_same(dir1: Path, dir2: Path) -> bool:
@@ -329,16 +374,19 @@ def list_available_skills() -> list[str]:
 
 def ensure_skills_initialized() -> None:
     """
-    Check if skills are initialized in active_skills directory.
+    Ensure active_skills is up-to-date with the current builtin set.
 
-    Logs a warning if no skills are found, or info about loaded skills.
-    Skills should be configured via `copaw init` or
-    `copaw skills config`.
+    Runs a lightweight sync (``force=False``) so that:
+    - New builtin skills are added automatically after an upgrade.
+    - Builtin skills removed from the codebase are pruned.
+    - Existing / user-modified skills are never overwritten.
+
+    Logs a warning if no skills are found after sync.
     """
-    active_skills = get_active_skills_dir()
-    available = list_available_skills()
+    sync_skills_to_working_dir(force=False)
 
-    if not active_skills.exists() or not available:
+    available = list_available_skills()
+    if not available:
         logger.warning(
             "No skills found in active_skills directory. "
             "Run 'copaw init' or 'copaw skills config' "

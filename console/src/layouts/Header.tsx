@@ -16,6 +16,7 @@ const keyToLabel: Record<string, string> = {
   workspace: "nav.workspace",
   models: "nav.models",
   environments: "nav.environments",
+  "mcp-settings": "nav.mcpSettings",
 };
 
 interface HeaderProps {

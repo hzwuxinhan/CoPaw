@@ -46,6 +46,7 @@ from agentscope_runtime.engine.schemas.agent_schemas import (
 from ..utils import file_url_to_local_path
 from ....config.config import FeishuConfig as FeishuChannelConfig
 from ....config.utils import get_config_path
+from ....constant import WORKING_DIR
 from ..base import (
     BaseChannel,
     ContentType,
@@ -95,7 +96,7 @@ class FeishuChannel(BaseChannel):
         bot_prefix: str,
         encrypt_key: str = "",
         verification_token: str = "",
-        media_dir: str = "~/.copaw/media",
+        media_dir: str = "",
         on_reply_sent: OnReplySent = None,
         show_tool_details: bool = True,
     ):
@@ -110,7 +111,7 @@ class FeishuChannel(BaseChannel):
         self.bot_prefix = bot_prefix
         self.encrypt_key = encrypt_key or ""
         self.verification_token = verification_token or ""
-        self._media_dir = Path(media_dir).expanduser()
+        self._media_dir = Path(media_dir).expanduser() if media_dir else WORKING_DIR / "media"
 
         self._client: Any = None
         self._ws_client: Any = None
@@ -148,7 +149,7 @@ class FeishuChannel(BaseChannel):
             bot_prefix=os.getenv("FEISHU_BOT_PREFIX", "[BOT] "),
             encrypt_key=os.getenv("FEISHU_ENCRYPT_KEY", ""),
             verification_token=os.getenv("FEISHU_VERIFICATION_TOKEN", ""),
-            media_dir=os.getenv("FEISHU_MEDIA_DIR", "~/.copaw/media"),
+            media_dir=os.getenv("FEISHU_MEDIA_DIR", ""),
             on_reply_sent=on_reply_sent,
         )
 
@@ -168,7 +169,7 @@ class FeishuChannel(BaseChannel):
             bot_prefix=config.bot_prefix or "[BOT] ",
             encrypt_key=config.encrypt_key or "",
             verification_token=config.verification_token or "",
-            media_dir=config.media_dir or "~/.copaw/media",
+            media_dir=config.media_dir or "",
             on_reply_sent=on_reply_sent,
             show_tool_details=show_tool_details,
         )

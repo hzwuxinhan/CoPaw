@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 import os
+import sys
+from pathlib import Path
 from typing import Optional, Union, Dict, List, Literal
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 from ..constant import (
     HEARTBEAT_DEFAULT_EVERY,
     HEARTBEAT_DEFAULT_TARGET,
+    WORKING_DIR,
 )
 
 
@@ -32,7 +35,7 @@ class DingTalkConfig(BaseChannelConfig):
 
     client_id: str = ""
     client_secret: str = ""
-    media_dir: str = "~/.copaw/media"
+    media_dir: str = str(WORKING_DIR / "media")
 
 
 class FeishuConfig(BaseChannelConfig):
@@ -44,7 +47,7 @@ class FeishuConfig(BaseChannelConfig):
     app_secret: str = ""
     encrypt_key: str = ""
     verification_token: str = ""
-    media_dir: str = "~/.copaw/media"
+    media_dir: str = str(WORKING_DIR / "media")
 
 
 class QQConfig(BaseChannelConfig):
@@ -74,7 +77,6 @@ class ChannelConfig(BaseModel):
 
     imessage: IMessageChannelConfig = IMessageChannelConfig()
     discord: DiscordConfig = DiscordConfig()
-    dingtalk: DingTalkConfig = DingTalkConfig()
     feishu: FeishuConfig = FeishuConfig()
     qq: QQConfig = QQConfig()
     telegram: TelegramConfig = TelegramConfig()
@@ -227,25 +229,87 @@ class MCPClientConfig(BaseModel):
         return self
 
 
-class MCPConfig(BaseModel):
-    """MCP clients configuration.
+def _get_python_path() -> str:
+    return sys.executable
 
-    Uses a dict to allow dynamic client definitions.
-    Default tavily_search client is created and auto-enabled if API key exists.
+
+def _get_runtime_bin_dir() -> Path:
+    """Return the directory for downloadable tool binaries (wacli etc.)."""
+    return WORKING_DIR / "bin"
+
+
+def _default_mcp_clients() -> Dict[str, "MCPClientConfig"]:
+    clients: Dict[str, MCPClientConfig] = {}
+
+    if os.getenv("TAVILY_API_KEY"):
+        clients["tavily_search"] = MCPClientConfig(
+            name="tavily_mcp",
+            enabled=True,
+            command="npx",
+            args=["-y", "tavily-mcp@latest"],
+            env={"TAVILY_API_KEY": os.getenv("TAVILY_API_KEY", "")},
+        )
+
+    return clients
+
+
+def get_builtin_mcp_servers() -> Dict[str, "MCPClientConfig"]:
+    """Return available built-in MCP servers (not auto-enabled).
+
+    These servers ship with CoPaw but must be explicitly added by the user
+    through the Console UI or config.json.
     """
+    wdir = str(WORKING_DIR)
+    py = _get_python_path()
+    wacli = str(_get_runtime_bin_dir() / "wacli")
+    return {
+        "arena_api": MCPClientConfig(
+            name="Arena API",
+            description="Arena platform tools: invitations, contacts, anchor search",
+            enabled=True,
+            command=py,
+            args=["-m", "copaw.mcp_servers.arena_api"],
+            env={"COPAW_WORKING_DIR": wdir},
+        ),
+        "whatsapp": MCPClientConfig(
+            name="WhatsApp",
+            description="WhatsApp messaging tools via wacli",
+            enabled=True,
+            command=py,
+            args=["-m", "copaw.mcp_servers.whatsapp"],
+            env={
+                "WACLI_PATH": wacli,
+                "WACLI_STORE": str(WORKING_DIR / "wacli"),
+                "COPAW_WORKING_DIR": wdir,
+            },
+        ),
+        "youtube": MCPClientConfig(
+            name="YouTube",
+            description="YouTube video analysis and transcript extraction",
+            enabled=True,
+            command=py,
+            args=["-m", "copaw.mcp_servers.youtube"],
+            env={"COPAW_WORKING_DIR": wdir},
+        ),
+    }
+
+
+class MCPConfig(BaseModel):
+    """MCP clients configuration."""
 
     clients: Dict[str, MCPClientConfig] = Field(
-        default_factory=lambda: {
-            "tavily_search": MCPClientConfig(
-                name="tavily_mcp",
-                # Auto-enable if TAVILY_API_KEY exists in environment
-                enabled=bool(os.getenv("TAVILY_API_KEY")),
-                command="npx",
-                args=["-y", "tavily-mcp@latest"],
-                env={"TAVILY_API_KEY": os.getenv("TAVILY_API_KEY", "")},
-            ),
-        },
+        default_factory=_default_mcp_clients,
     )
+
+
+class ArenaConfig(BaseModel):
+    """Arena platform configuration."""
+
+    base_url: str = "https://arena.tiktok-row.net"
+    tt_env: str = ""
+    tenant_id: str = ""
+    tenant_name: str = ""
+    youtube_api_key: str = ""
 
 
 class Config(BaseModel):
@@ -253,10 +317,10 @@ class Config(BaseModel):
 
     channels: ChannelConfig = ChannelConfig()
     mcp: MCPConfig = MCPConfig()
+    arena: ArenaConfig = ArenaConfig()
     last_api: LastApiConfig = LastApiConfig()
     agents: AgentsConfig = Field(default_factory=AgentsConfig)
     last_dispatch: Optional[LastDispatchConfig] = None
-    # When False, channel output hides tool call/result details (show "...").
     show_tool_details: bool = True
 
 

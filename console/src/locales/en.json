@@ -35,7 +35,8 @@
     "agentConfig": "Configuration",
     "settings": "Settings",
     "models": "Models",
-    "environments": "Environments"
+    "environments": "Environments",
+    "mcpSettings": "MCP Settings"
   },
   "workspace": {
     "title": "WorkSpace",
@@ -103,7 +104,12 @@
     "toggleError": "Failed to toggle MCP client status",
     "deleteConfirm": "Are you sure you want to delete this MCP client?",
     "deleteSuccess": "MCP client deleted successfully",
-    "deleteError": "Failed to delete MCP client"
+    "deleteError": "Failed to delete MCP client",
+    "builtinTitle": "Built-in MCP Servers",
+    "builtinDescription": "Ready-to-use MCP servers bundled with CoPaw. Click install to add.",
+    "install": "Install",
+    "installSuccess": "Built-in MCP server installed successfully",
+    "installError": "Failed to install built-in MCP server"
   },
   "heartbeat": {
     "title": "Heartbeat",
@@ -367,6 +373,63 @@
     "saveSuccess": "Configuration saved successfully",
     "saveFailed": "Failed to save configuration",
     "loadFailed": "Failed to load configuration"
+  },
+  "mcpSettings": {
+    "title": "MCP Settings",
+    "description": "Configure authentication and parameters for enabled MCP services.",
+    "noServices": "No built-in MCP services are enabled. Go to the MCP page to install services first.",
+    "configSaved": "Configuration saved",
+    "configFailed": "Failed to save configuration",
+    "group": {
+      "arena": "Arena API",
+      "arenaDesc": "Arena platform authentication, tenant selection and environment configuration",
+      "whatsapp": "WhatsApp",
+      "whatsappDesc": "WhatsApp device linking and authentication",
+      "youtube": "YouTube",
+      "youtubeDesc": "YouTube Data API key configuration"
+    },
+    "arena": {
+      "authTitle": "Authentication",
+      "loginStatus": "Login Status:",
+      "loggedIn": "Logged in",
+      "notLoggedIn": "Not logged in",
+      "login": "Login Arena",
+      "logout": "Logout",
+      "loginSuccess": "Login successful",
+      "loginFailed": "Login failed",
+      "logoutSuccess": "Logged out",
+      "logoutFailed": "Logout failed",
+      "cookiePlaceholder": "Paste Arena Cookie...",
+      "cookieSuccess": "Cookie set successfully",
+      "cookieFailed": "Failed to set cookie",
+      "tenantTitle": "Tenant",
+      "currentTenant": "Current Tenant",
+      "selectTenant": "Select a tenant",
+      "tenantSwitched": "Switched to",
+      "tenantFailed": "Failed to switch tenant",
+      "configTitle": "Arena Configuration",
+      "ttEnvPlaceholder": "Test environment identifier (optional)"
+    },
+    "whatsapp": {
+      "title": "WhatsApp Authentication",
+      "status": "Connection Status:",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "wacliNotInstalled": "wacli not installed — please reinstall WhatsApp MCP",
+      "scanQr": "Scan QR Code",
+      "scanHint": "Open WhatsApp > Linked Devices > Scan this QR code",
+      "waitingQr": "Generating QR code...",
+      "authSuccess": "WhatsApp authenticated successfully",
+      "authTimeout": "QR code expired, please try again",
+      "authError": "Authentication error",
+      "logout": "Disconnect",
+      "logoutSuccess": "WhatsApp disconnected",
+      "logoutFailed": "Failed to disconnect"
+    },
+    "youtube": {
+      "title": "YouTube Configuration",
+      "apiKeyPlaceholder": "YouTube Data API Key (optional)"
+    }
   },
   "modelConfig": {
     "promptTitle": "LLM Model Required",

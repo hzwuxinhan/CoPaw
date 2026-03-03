@@ -6,7 +6,6 @@ import {
   Switch,
   Button,
 } from "@agentscope-ai/design";
-import { LinkOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { FormInstance } from "antd";
 import type { SingleChannelConfig } from "../../../../api/types";
@@ -23,9 +22,6 @@ interface ChannelDrawerProps {
   onClose: () => void;
   onSubmit: (values: SingleChannelConfig) => void;
 }
-
-// DingTalk doc URL
-const dingtalkDocUrl = "https://copaw.agentscope.io/docs/channels";
 
 export function ChannelDrawer({
   open,
@@ -73,17 +69,6 @@ export function ChannelDrawer({
             </Form.Item>
             <Form.Item name="http_proxy_auth" label="HTTP Proxy Auth">
               <Input placeholder="user:password" />
-            </Form.Item>
-          </>
-        );
-      case "dingtalk":
-        return (
-          <>
-            <Form.Item name="client_id" label="Client ID">
-              <Input />
-            </Form.Item>
-            <Form.Item name="client_secret" label="Client Secret">
-              <Input.Password />
             </Form.Item>
           </>
         );
@@ -163,17 +148,6 @@ export function ChannelDrawer({
               ? `${activeLabel} ${t("channels.settings")}`
               : t("channels.channelSettings")}
           </span>
-          {activeKey === "dingtalk" && (
-            <Button
-              type="text"
-              size="small"
-              icon={<LinkOutlined />}
-              onClick={() => window.open(dingtalkDocUrl, "_blank")}
-              className={styles.dingtalkDocBtn}
-            >
-              DingTalk Doc
-            </Button>
-          )}
         </div>
       }
       open={open}

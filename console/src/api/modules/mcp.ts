@@ -3,6 +3,7 @@ import type {
   MCPClientInfo,
   MCPClientCreateRequest,
   MCPClientUpdateRequest,
+  BuiltinMCPInfo,
 } from "../types";
 
 export const mcpApi = {
@@ -49,5 +50,18 @@ export const mcpApi = {
   deleteMCPClient: (clientKey: string) =>
     request<{ message: string }>(`/mcp/${encodeURIComponent(clientKey)}`, {
       method: "DELETE",
+    }),
+
+  /**
+   * List available built-in MCP servers
+   */
+  listBuiltinMCPServers: () => request<BuiltinMCPInfo[]>("/mcp/builtin"),
+
+  /**
+   * Install a built-in MCP server into user config
+   */
+  installBuiltinMCPServer: (key: string) =>
+    request<MCPClientInfo>(`/mcp/builtin/${encodeURIComponent(key)}`, {
+      method: "POST",
     }),
 };

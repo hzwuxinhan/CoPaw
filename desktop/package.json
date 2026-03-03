@@ -1,12 +1,13 @@
 {
-  "name": "copaw-desktop",
-  "productName": "CoPaw",
+  "name": "arena-ai-client",
+  "productName": "Arena AI Client",
   "version": "0.0.1",
-  "description": "CoPaw Desktop Client - Your personal AI assistant",
+  "description": "Arena AI Client - AI assistant for Arena platform operations",
   "main": ".vite/build/index.js",
   "scripts": {
     "start": "electron-forge start",
     "dev": "electron-forge start",
+    "sync": "uv pip install -e .. --python runtime/python/bin/python3 --reinstall-package copaw --prerelease=allow",
     "package": "electron-forge package",
     "make": "electron-forge make",
     "publish": "electron-forge publish",
@@ -24,6 +25,6 @@
     "vite": "^6.0.0"
   },
   "dependencies": {},
-  "author": "CoPaw Team",
+  "author": "Arena Team",
   "license": "MIT"
 }

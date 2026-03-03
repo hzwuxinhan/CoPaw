@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from ...config import get_heartbeat_config
@@ -223,8 +224,14 @@ class CronManager:
         st.next_run_at = aps_job.next_run_time if aps_job else None
         self._states[spec.id] = st
 
-    def _build_trigger(self, spec: CronJobSpec) -> CronTrigger:
-        # enforce 5 fields (no seconds)
+    def _build_trigger(
+        self, spec: CronJobSpec,
+    ) -> CronTrigger | DateTrigger:
+        if spec.schedule.type == "once":
+            from datetime import datetime as _dt
+            run_at = _dt.fromisoformat(spec.schedule.run_at)
+            return DateTrigger(run_date=run_at, timezone=spec.schedule.timezone)
+
         parts = [p for p in spec.schedule.cron.split() if p]
         if len(parts) != 5:
             raise ValueError(

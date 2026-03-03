@@ -29,8 +29,9 @@ from .registry import (
     validate_custom_provider_id,
 )
 
-_PROVIDERS_DIR = Path(__file__).resolve().parent
-_PROVIDERS_JSON = _PROVIDERS_DIR / "providers.json"
+from ..constant import WORKING_DIR
+
+_PROVIDERS_JSON = WORKING_DIR / "providers.json"
 
 
 def get_providers_json_path() -> Path:
@@ -188,7 +189,6 @@ def _ensure_all_providers(providers: dict[str, ProviderSettings]) -> None:
     """Ensure every built-in has an entry; remove stale custom/local ones."""
     for pid, defn in PROVIDERS.items():
         if defn.is_custom or defn.is_local:
-            # Custom and local providers don't need ProviderSettings entries
             providers.pop(pid, None)
             continue
         if pid not in providers:
@@ -670,9 +670,6 @@ async def test_provider_connection(
         # Provider-specific fallback models
         fallback_models = {
             "openai": "gpt-3.5-turbo",
-            "dashscope": "qwen-max",
-            "modelscope": "Qwen/Qwen3-235B-A22B-Instruct-2507",
-            "aliyun-codingplan": "qwen3.5-plus",
         }
         test_model = fallback_models.get(provider_id, "gpt-3.5-turbo")
 

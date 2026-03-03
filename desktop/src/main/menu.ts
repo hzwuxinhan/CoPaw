@@ -1,4 +1,5 @@
 import { Menu, app, shell } from "electron";
+import { getWorkingDir } from "./utils";
 
 export function buildMenu(): void {
   const template: Electron.MenuItemConstructorOptions[] = [
@@ -59,7 +60,7 @@ export function buildMenu(): void {
         {
           label: "Documentation",
           click: () => {
-            shell.openExternal("https://copaw.ai/docs");
+            shell.openExternal("https://arena.tiktok-row.net");
           },
         },
         {
@@ -72,8 +73,7 @@ export function buildMenu(): void {
         {
           label: "Open Data Directory",
           click: () => {
-            const home = app.getPath("home");
-            shell.openPath(home + "/.copaw");
+            shell.openPath(getWorkingDir());
           },
         },
       ],

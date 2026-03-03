@@ -16,32 +16,40 @@ from ..channels.schema import DEFAULT_CHANNEL
 
 
 class ScheduleSpec(BaseModel):
-    type: Literal["cron"] = "cron"
-    cron: str = Field(...)
+    type: Literal["cron", "once"] = "cron"
+    cron: str = ""
+    run_at: str = ""
     timezone: str = "UTC"
 
     @field_validator("cron")
     @classmethod
     def normalize_cron_5_fields(cls, v: str) -> str:
+        if not v:
+            return v
         parts = [p for p in v.split() if p]
         if len(parts) == 5:
             return " ".join(parts)
 
         if len(parts) == 4:
-            # treat as: hour dom month dow
             hour, dom, month, dow = parts
             return f"0 {hour} {dom} {month} {dow}"
 
         if len(parts) == 3:
-            # treat as: dom month dow
             dom, month, dow = parts
             return f"0 0 {dom} {month} {dow}"
 
-        # 6 fields (seconds) or too short: reject
         raise ValueError(
             "cron must have 5 fields "
             "(or 4/3 fields that can be normalized); seconds not supported.",
         )
+
+    @model_validator(mode="after")
+    def _validate_schedule_type(self) -> "ScheduleSpec":
+        if self.type == "cron" and not self.cron:
+            raise ValueError("type is 'cron' but cron expression is empty")
+        if self.type == "once" and not self.run_at:
+            raise ValueError("type is 'once' but run_at is empty")
+        return self
 
 
 class DispatchTarget(BaseModel):

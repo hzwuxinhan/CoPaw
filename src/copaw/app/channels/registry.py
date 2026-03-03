@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 from ...constant import CUSTOM_CHANNELS_DIR
 from .base import BaseChannel
 from .console import ConsoleChannel
-from .dingtalk import DingTalkChannel
 from .discord_ import DiscordChannel
 from .feishu import FeishuChannel
 from .imessage import IMessageChannel
@@ -25,7 +24,6 @@ logger = logging.getLogger(__name__)
 _BUILTIN: dict[str, type[BaseChannel]] = {
     "imessage": IMessageChannel,
     "discord": DiscordChannel,
-    "dingtalk": DingTalkChannel,
     "feishu": FeishuChannel,
     "qq": QQChannel,
     "telegram": TelegramChannel,

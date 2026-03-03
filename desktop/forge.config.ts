@@ -4,10 +4,10 @@ import path from "path";
 
 const config: ForgeConfig = {
   packagerConfig: {
-    name: "CoPaw",
-    executableName: "CoPaw",
+    name: "Arena AI Client",
+    executableName: "ArenaAIClient",
     icon: path.resolve(__dirname, "resources", "icon"),
-    appBundleId: "com.copaw.desktop",
+    appBundleId: "com.arena.ai-client",
     darwinDarkModeSupport: true,
     osxSign: {},
     extraResource: [path.resolve(__dirname, "runtime")],

@@ -31,7 +31,6 @@ class ChannelAddress:
 BUILTIN_CHANNEL_TYPES = (
     "imessage",
     "discord",
-    "dingtalk",
     "feishu",
     "qq",
     "telegram",

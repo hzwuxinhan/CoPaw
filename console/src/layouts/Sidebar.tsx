@@ -35,6 +35,7 @@ const keyToPath: Record<string, string> = {
   models: "/models",
   environments: "/environments",
   "agent-config": "/agent-config",
+  "mcp-settings": "/mcp-settings",
 };
 
 interface SidebarProps {
@@ -132,6 +133,11 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
       icon: <Cpu size={16} />,
       children: [
         {
+          key: "mcp-settings",
+          label: t("nav.mcpSettings"),
+          icon: <Plug size={16} />,
+        },
+        {
           key: "models",
           label: t("nav.models"),
           icon: <Box size={16} />,
@@ -164,8 +170,8 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
         }}
       >
         <img
-          src="/logo.png"
-          alt="CoPaw"
+          src="/logo.svg"
+          alt="Arena AI"
           style={{ height: 32, width: "auto" }}
         />
         {version && (

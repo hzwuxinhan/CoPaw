@@ -2,10 +2,10 @@ const defaultConfig = {
   theme: {
     colorPrimary: "#615CED",
     darkMode: false,
-    prefix: "copaw",
+    prefix: "arena",
     leftHeader: {
       logo: "",
-      title: "Work with CoPaw",
+      title: "Arena AI Client",
     },
   },
   sender: {
@@ -14,16 +14,15 @@ const defaultConfig = {
     disclaimer: "Works for you, grows with you",
   },
   welcome: {
-    greeting: "Hello, how can I help you today?",
+    greeting: "你好，我是你的AI助手",
     description:
-      "I am a helpful assistant that can help you with your questions.",
-    avatar: `${import.meta.env.BASE_URL}copaw-symbol.svg`,
+      "我可以帮你使用Arena平台、发送 WhatsApp 消息、分析 YouTube 视频等。",
     prompts: [
       {
-        value: "让我们开启一段新的旅程吧！",
+        value: "查询主播联系方式",
       },
       {
-        value: "能告诉我你有哪些技能吗？",
+        value: "能告诉我你有哪些能力吗？",
       },
     ],
   },

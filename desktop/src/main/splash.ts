@@ -7,7 +7,7 @@ const SPLASH_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CoPaw</title>
+  <title>Arena AI Client</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -64,19 +64,11 @@ const SPLASH_HTML = `<!DOCTYPE html>
     .logo-row {
       display: flex;
       align-items: center;
-      gap: 14px;
     }
 
     .logo {
-      width: 52px;
-      height: 52px;
-    }
-
-    .app-name {
-      font-size: 26px;
-      font-weight: 600;
-      color: #26244c;
-      letter-spacing: 0.3px;
+      height: 40px;
+      width: auto;
     }
 
     .status-row {
@@ -109,13 +101,14 @@ const SPLASH_HTML = `<!DOCTYPE html>
 <body>
   <div class="container">
     <div class="logo-row">
-      <svg class="logo" viewBox="0 0 223.41 300" xmlns="http://www.w3.org/2000/svg">
-        <path fill="#26244c" d="M214.95,234.33c-5.66,12.98-13.49,24.33-23.51,34.11-10.02,9.75-21.82,17.46-35.44,23.1-13.6,5.64-28.49,8.46-44.67,8.46s-30.69-2.76-44.31-8.28c-13.6-5.52-25.36-13.1-35.23-22.73-9.89-9.62-17.66-20.94-23.31-33.89-5.66-12.98-8.48-26.9-8.48-41.82v-.75c0-14.89,2.82-28.84,8.48-41.79,5.64-12.98,13.48-24.33,23.49-34.11,10.02-9.75,21.82-17.46,35.44-23.1,13.6-5.64,28.51-8.46,44.69-8.46s30.67,2.76,44.29,8.28c13.6,5.52,25.36,13.07,35.25,22.73,9.87,9.62,17.65,20.91,23.31,33.89,5.64,12.98,8.46,26.9,8.46,41.79v.78c0,14.89-2.82,28.84-8.46,41.79ZM165.64,192.54c0-7.71-1.29-14.95-3.86-21.75-2.57-6.8-6.3-12.85-11.18-18.12-4.87-5.27-10.66-9.44-17.34-12.51-6.68-3.1-14-4.64-21.94-4.64-8.48,0-15.99,1.47-22.54,4.45-6.55,2.95-12.13,6.99-16.76,12.13-4.62,5.14-8.15,11.1-10.6,17.9s-3.65,14.07-3.65,21.75v.78c0,7.71,1.27,14.95,3.84,21.75,2.57,6.8,6.3,12.85,11.18,18.12,4.87,5.27,10.6,9.44,17.15,12.51,6.54,3.07,13.92,4.61,22.15,4.61s15.99-1.47,22.54-4.42c6.54-2.95,12.13-6.99,16.76-12.13,4.61-5.14,8.13-11.1,10.58-17.9s3.67-14.07,3.67-21.79v-.75Z"/>
-        <path fill="#615CED" d="M139.13,39.64c-1.5,3.45-3.58,6.46-6.25,9.06-2.66,2.59-5.8,4.64-9.41,6.14-3.61,1.5-7.57,2.25-11.87,2.25s-8.15-.73-11.77-2.2c-3.61-1.47-6.74-3.48-9.36-6.04-2.63-2.56-4.69-5.56-6.19-9-1.5-3.45-2.25-7.14-2.25-11.11v-.2c0-3.96.75-7.66,2.25-11.1,1.5-3.45,3.58-6.46,6.24-9.06,2.66-2.59,5.8-4.64,9.41-6.14,3.61-1.5,7.57-2.25,11.87-2.25s8.15.73,11.77,2.2c3.61,1.47,6.74,3.47,9.36,6.04,2.62,2.56,4.69,5.55,6.19,9,1.5,3.45,2.25,7.14,2.25,11.1v.21c0,3.96-.75,7.66-2.25,11.1Z"/>
-        <path fill="#615CED" d="M66.94,60.78c-1.5,3.45-3.58,6.46-6.25,9.06-2.66,2.59-5.8,4.64-9.41,6.14-3.61,1.5-7.57,2.25-11.87,2.25s-8.15-.73-11.77-2.2c-3.61-1.47-6.74-3.48-9.36-6.04-2.63-2.56-4.69-5.56-6.19-9-1.5-3.45-2.25-7.14-2.25-11.11v-.2c0-3.96.75-7.66,2.25-11.1,1.5-3.45,3.58-6.46,6.24-9.06,2.66-2.59,5.8-4.64,9.41-6.14,3.61-1.5,7.57-2.25,11.87-2.25s8.15.73,11.77,2.2c3.61,1.47,6.74,3.47,9.36,6.04,2.62,2.56,4.69,5.55,6.19,9,1.5,3.45,2.25,7.14,2.25,11.1v.21c0,3.96-.75,7.66-2.25,11.1Z"/>
-        <path fill="#615CED" d="M211.32,60.78c-1.5,3.45-3.58,6.46-6.25,9.06-2.66,2.59-5.8,4.64-9.41,6.14-3.61,1.5-7.57,2.25-11.87,2.25s-8.15-.73-11.77-2.2c-3.61-1.47-6.74-3.48-9.36-6.04-2.63-2.56-4.69-5.56-6.19-9-1.5-3.45-2.25-7.14-2.25-11.11v-.2c0-3.96.75-7.66,2.25-11.1,1.5-3.45,3.58-6.46,6.24-9.06,2.66-2.59,5.8-4.64,9.41-6.14,3.61-1.5,7.57-2.25,11.87-2.25s8.15.73,11.77,2.2c3.61,1.47,6.74,3.47,9.36,6.04,2.62,2.56,4.69,5.55,6.19,9,1.5,3.45,2.25,7.14,2.25,11.1v.21c0,3.96-.75,7.66-2.25,11.1Z"/>
+      <svg class="logo" viewBox="0 0 124 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#1a1a1a" clip-path="url(#iconArenaNewIcon_svg__a)">
+          <path d="M40.008 28H24.017c0-6.632-5.376-12.008-12.009-12.008V0c15.464 0 28 12.536 28 28M12.008 15.991V28H6.005a6.004 6.004 0 1 1-.001-12.008h6.004M80.365 10.636a8.653 8.653 0 0 0-8.654 8.654 8.653 8.653 0 0 0 8.654 8.655 8.66 8.66 0 0 0 7.94-5.207h-3.383a5.717 5.717 0 0 1-10.155-2.298h14.177q.075-.565.075-1.15a8.654 8.654 0 0 0-8.654-8.654m-5.531 7.218a5.715 5.715 0 0 1 11.062 0H74.833M104.656 17.291v10.651q0 .002-.003.003h-2.778q-.002 0-.003-.003V17.914c0-2.38-1.885-4.369-4.264-4.408a4.34 4.34 0 0 0-4.412 4.337v10.1q0 .002-.003.003h-2.778q-.002 0-.003-.003V10.5q0-.002.003-.003h2.778q.001 0 .003.003v2.189c.446-.38.578-.586 1.45-1.132 2.715-1.533 5.791-1.12 7.945.882a6.4 6.4 0 0 1 1.746 2.725c.211.655.318 1.44.318 2.128zM71.612 10.901v2.94c-1.45-.456-3.182-.543-4.538.229a4.37 4.37 0 0 0-2.121 2.968q-.075.399-.075.805v10.1q0 .002-.003.003h-2.777q-.002 0-.003-.003V10.5q0-.002.003-.003h2.777l.003.003v2.189c.447-.38.578-.586 1.45-1.132 1.725-.974 3.596-1.163 5.284-.657zM56.934 12.696a8.654 8.654 0 1 0 0 13.19v2.06h2.873V10.496h-2.873zm0 7.717a5.715 5.715 0 1 1-11.207-2.243 5.715 5.715 0 0 1 11.207 2.242zM120.299 12.696a8.654 8.654 0 1 0 0 13.19v2.06h2.874V10.496h-2.874zm0 7.717a5.715 5.715 0 1 1-11.206-2.244 5.715 5.715 0 0 1 11.206 2.243z"/>
+        </g>
+        <defs>
+          <clipPath id="iconArenaNewIcon_svg__a"><path fill="#fff" d="M0 0h123.173v28H0z"/></clipPath>
+        </defs>
       </svg>
-      <span class="app-name">CoPaw</span>
     </div>
     <div class="status-row">
       <div class="spinner"></div>
@@ -125,32 +118,41 @@ const SPLASH_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-export function showSplash(): BrowserWindow {
-  splashWindow = new BrowserWindow({
-    width: 420,
-    height: 320,
-    frame: false,
-    transparent: true,
-    hasShadow: false,
-    resizable: false,
-    center: true,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-    },
+/**
+ * Create and show the splash window.
+ * Resolves once the HTML has finished loading so callers can be sure
+ * status updates are visible before starting heavy work.
+ */
+export function showSplash(): Promise<BrowserWindow> {
+  return new Promise((resolve) => {
+    splashWindow = new BrowserWindow({
+      width: 420,
+      height: 320,
+      frame: false,
+      transparent: true,
+      hasShadow: false,
+      resizable: false,
+      center: true,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+      },
+    });
+
+    splashWindow.loadURL(
+      `data:text/html;charset=utf-8,${encodeURIComponent(SPLASH_HTML)}`,
+    );
+
+    splashWindow.webContents.on("did-finish-load", () => {
+      resolve(splashWindow!);
+    });
+
+    splashWindow.on("closed", () => {
+      splashWindow = null;
+    });
   });
-
-  splashWindow.loadURL(
-    `data:text/html;charset=utf-8,${encodeURIComponent(SPLASH_HTML)}`,
-  );
-
-  splashWindow.on("closed", () => {
-    splashWindow = null;
-  });
-
-  return splashWindow;
 }
 
 export function updateSplashStatus(message: string): void {

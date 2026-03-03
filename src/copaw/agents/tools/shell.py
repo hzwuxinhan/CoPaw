@@ -5,6 +5,7 @@
 
 import asyncio
 import locale
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -47,12 +48,17 @@ async def execute_shell_command(
     working_dir = cwd if cwd is not None else WORKING_DIR
 
     try:
+        env = os.environ.copy()
+        bin_dir = str(WORKING_DIR / "bin")
+        env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+
         proc = await asyncio.create_subprocess_shell(
             cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             bufsize=0,
             cwd=str(working_dir),
+            env=env,
         )
 
         try:

@@ -10,7 +10,6 @@ Example:
 """
 
 import logging
-import os
 from typing import TYPE_CHECKING, Optional, Sequence, Tuple, Type
 
 from agentscope.formatter import FormatterBase, OpenAIChatFormatter
@@ -260,21 +259,16 @@ def _create_remote_model_instance(
     Returns:
         Configured chat model instance
     """
-    # Get configuration from llm_cfg or fall back to environment
-    if llm_cfg and (llm_cfg.api_key or llm_cfg.base_url):
-        model_name = llm_cfg.model or "qwen3-max"
-        api_key = llm_cfg.api_key
-        base_url = llm_cfg.base_url
-    else:
-        logger.warning(
-            "No active LLM configured — "
-            "falling back to DASHSCOPE_API_KEY env var",
+    if not llm_cfg or not (llm_cfg.api_key or llm_cfg.base_url):
+        raise RuntimeError(
+            "No active LLM configured. "
+            "Please configure a model provider via the console or CLI.",
         )
-        model_name = "qwen3-max"
-        api_key = os.getenv("DASHSCOPE_API_KEY", "")
-        base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
-    # Instantiate model
+    model_name = llm_cfg.model or "gpt-4o"
+    api_key = llm_cfg.api_key
+    base_url = llm_cfg.base_url
+
     model = chat_model_class(
         model_name,
         api_key=api_key,

@@ -55,6 +55,23 @@ export interface MCPClientCreateRequest {
   };
 }
 
+export interface BuiltinMCPInfo {
+  /** Built-in server key */
+  key: string;
+  /** Display name */
+  name: string;
+  /** Description */
+  description: string;
+  /** Whether already added to user config */
+  installed: boolean;
+  /** Command to launch */
+  command: string;
+  /** Command-line arguments */
+  args: string[];
+  /** Environment variables */
+  env: Record<string, string>;
+}
+
 export interface MCPClientUpdateRequest {
   /** Client display name */
   name?: string;
