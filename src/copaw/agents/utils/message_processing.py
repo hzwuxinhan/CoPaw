@@ -15,21 +15,19 @@ from typing import Optional
 
 from agentscope.message import Msg
 
-from ...constant import WORKING_DIR
 from .file_handling import download_file_from_base64, download_file_from_url
 
 logger = logging.getLogger(__name__)
 
-# Only allow local paths under this dir (channels save media here).
-_ALLOWED_MEDIA_ROOT = WORKING_DIR / "media"
+def _is_allowed_local_file(path: str) -> bool:
+    """True if *path* points to an existing local file.
 
-
-def _is_allowed_media_path(path: str) -> bool:
-    """True if path is a file under _ALLOWED_MEDIA_ROOT."""
+    CoPaw runs as a local personal assistant so any file the user sends
+    (via upload, document-detection, or channel media) is trusted for
+    **read** access.  Write / delete operations are NOT gated here.
+    """
     try:
-        resolved = Path(path).expanduser().resolve()
-        root = _ALLOWED_MEDIA_ROOT.resolve()
-        return resolved.is_file() and str(resolved).startswith(str(root))
+        return Path(path).expanduser().resolve().is_file()
     except Exception:
         return False
 
@@ -69,9 +67,10 @@ async def _process_single_file_block(
             if parsed.scheme == "file":
                 try:
                     local_path = urllib.request.url2pathname(parsed.path)
-                    if not _is_allowed_media_path(local_path):
+                    if not _is_allowed_local_file(local_path):
                         logger.warning(
-                            "Rejected file:// URL outside allowed media dir",
+                            "Rejected file:// URL: file does not exist: %s",
+                            local_path,
                         )
                         return None
                 except Exception:
@@ -91,9 +90,37 @@ async def _process_single_file_block(
 
 
 def _extract_source_and_filename(block: dict, block_type: str):
-    """Extract source and filename from a block."""
+    """Extract source and filename from a block.
+
+    For ``file`` blocks two formats are supported:
+
+    1. Legacy / channel format::
+
+           {"type": "file", "source": {"type": "url", "url": "..."}, "filename": "f.xlsx"}
+
+    2. ``@agentscope-ai/chat`` frontend format::
+
+           {"type": "file", "file_url": "file:///...", "file_name": "f.xlsx"}
+    """
     if block_type == "file":
-        return block.get("source", {}), block.get("filename")
+        source = block.get("source")
+        if isinstance(source, dict):
+            return source, block.get("filename")
+
+        file_url = block.get("file_url") or ""
+        if file_url:
+            source = {"type": "url", "url": file_url}
+            filename = (
+                block.get("filename")
+                or block.get("file_name")
+                or os.path.basename(
+                    urllib.parse.urlparse(file_url).path,
+                )
+                or None
+            )
+            return source, filename
+
+        return {}, block.get("filename")
 
     source = block.get("source", {})
     if not isinstance(source, dict):
@@ -187,7 +214,7 @@ async def _process_single_block(
         if (
             isinstance(data, str)
             and os.path.isfile(data)
-            and _is_allowed_media_path(data)
+            and _is_allowed_local_file(data)
         ):
             block["source"] = {
                 "type": "url",

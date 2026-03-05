@@ -1,12 +1,27 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { message, Modal } from "@agentscope-ai/design";
 import api from "../../../api";
-import type { SkillSpec } from "../../../api/types";
+import type { SkillSpec, ToolDepStatus } from "../../../api/types";
 
 export function useSkills() {
   const [skills, setSkills] = useState<SkillSpec[]>([]);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [toolDeps, setToolDeps] = useState<ToolDepStatus[]>([]);
+  const [installingTools, setInstallingTools] = useState<Set<string>>(
+    new Set(),
+  );
+
+  const fetchToolDeps = useCallback(async () => {
+    try {
+      const data = await api.getToolDeps();
+      if (data) {
+        setToolDeps(data);
+      }
+    } catch (error) {
+      console.error("Failed to load tool deps", error);
+    }
+  }, []);
 
   const fetchSkills = async () => {
     setLoading(true);
@@ -26,18 +41,17 @@ export function useSkills() {
   useEffect(() => {
     let mounted = true;
 
-    const loadSkills = async () => {
-      await fetchSkills();
+    const loadData = async () => {
+      if (!mounted) return;
+      await Promise.all([fetchSkills(), fetchToolDeps()]);
     };
 
-    if (mounted) {
-      loadSkills();
-    }
+    loadData();
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [fetchToolDeps]);
 
   const createSkill = async (name: string, content: string) => {
     try {
@@ -143,13 +157,46 @@ export function useSkills() {
     }
   };
 
+  const installTool = async (toolId: string) => {
+    setInstallingTools((prev) => new Set(prev).add(toolId));
+    try {
+      const result = await api.installToolDep(toolId);
+      if (result?.success) {
+        message.success(`Installed successfully`);
+        await fetchToolDeps();
+      } else {
+        message.error(result?.error || "Installation failed");
+      }
+    } catch (error) {
+      console.error("Failed to install tool", error);
+      message.error("Installation failed");
+    } finally {
+      setInstallingTools((prev) => {
+        const next = new Set(prev);
+        next.delete(toolId);
+        return next;
+      });
+    }
+  };
+
+  const getSkillDeps = useCallback(
+    (skillName: string): ToolDepStatus[] => {
+      return toolDeps.filter((dep) => dep.skill_names.includes(skillName));
+    },
+    [toolDeps],
+  );
+
   return {
     skills,
     loading,
     importing,
+    toolDeps,
+    installingTools,
     createSkill,
     importFromHub,
     toggleEnabled,
     deleteSkill,
+    installTool,
+    getSkillDeps,
   };
 }

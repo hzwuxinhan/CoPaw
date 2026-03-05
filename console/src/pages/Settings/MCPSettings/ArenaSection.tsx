@@ -4,14 +4,6 @@ import { arenaApi } from "../../../api/modules/arena";
 import { useTranslation } from "react-i18next";
 import styles from "./index.module.less";
 
-declare global {
-  interface Window {
-    electronAPI?: {
-      arenaLogin: () => Promise<string | null>;
-    };
-  }
-}
-
 interface Tenant {
   tenant_id: string;
   tenant_name: string;

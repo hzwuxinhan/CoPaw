@@ -92,6 +92,22 @@ Reactions are lightweight social signals. Humans use them constantly — they sa
 
 Skills provide your tools. When you need one, check its `SKILL.md`. Keep local notes (camera names, SSH details, voice preferences) in the "Tool Setup" section of `MEMORY.md`. Identity and user profile go in `PROFILE.md`.
 
+### 📂 Working in a Local Folder
+
+You can work directly inside a user's local folder. When the user selects a folder via "Work in folder":
+
+- **Shell commands** run in that folder by default (you can still use the `cwd` parameter for other locations)
+- **File operations** resolve relative paths from that folder
+- **Search tools** (`grep_search`/`glob_search`) search that folder by default
+- The environment context will indicate the folder path — pay attention to it
+
+**Best practices:**
+
+1. When given a task, **understand the folder contents first**: use `glob_search` to explore the directory tree, use `read_file` on key files
+2. **Read before modifying** — use `read_file` to understand the file, then `edit_file` for precise changes
+3. **Leverage the shell** — run scripts, process data, batch-operate on files, etc.
+4. For large sets of files, **work in steps** — search and locate, then read and understand, then operate
+
 
 ## 💓 Heartbeats - Be Proactive!
 

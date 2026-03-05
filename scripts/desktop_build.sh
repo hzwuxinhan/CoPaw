@@ -79,6 +79,56 @@ else
   info "Skipping Playwright (SKIP_PLAYWRIGHT is set)."
 fi
 
+# ── Step 3b: Bundle Node.js runtime ─────────────────────────────────────────
+# Skills like docx and pptx need Node.js to run JS scripts that use the
+# `docx` and `pptxgenjs` npm packages.
+
+NODE_HOME="$RUNTIME_DIR/node"
+NODE_VERSION="22"
+
+ARCH="$(uname -m)"
+case "$ARCH" in
+  arm64)  NODE_ARCH="arm64" ;;
+  x86_64) NODE_ARCH="x64"   ;;
+  *)      die "Unsupported architecture: $ARCH" ;;
+esac
+
+info "Downloading Node.js v${NODE_VERSION} (${NODE_ARCH})..."
+NODE_TARBALL="node-v${NODE_VERSION}.0.0-darwin-${NODE_ARCH}.tar.gz"
+NODE_URL="https://nodejs.org/dist/latest-v${NODE_VERSION}.x/node-v${NODE_VERSION}.0.0-darwin-${NODE_ARCH}.tar.gz"
+
+mkdir -p "$RUNTIME_DIR/_node_dl"
+curl -fsSL "$NODE_URL" -o "$RUNTIME_DIR/_node_dl/$NODE_TARBALL" || {
+  # Exact version may differ; try to resolve from the index
+  NODE_LATEST_URL="https://nodejs.org/dist/latest-v${NODE_VERSION}.x/"
+  warn "Exact URL failed, trying to find latest v${NODE_VERSION}.x..."
+  NODE_FILENAME=$(curl -fsSL "$NODE_LATEST_URL" | grep -oE "node-v${NODE_VERSION}\.[0-9]+\.[0-9]+-darwin-${NODE_ARCH}\.tar\.gz" | head -1)
+  [ -n "$NODE_FILENAME" ] || die "Failed to find Node.js v${NODE_VERSION} download"
+  curl -fsSL "${NODE_LATEST_URL}${NODE_FILENAME}" -o "$RUNTIME_DIR/_node_dl/$NODE_FILENAME"
+  NODE_TARBALL="$NODE_FILENAME"
+}
+
+tar -xzf "$RUNTIME_DIR/_node_dl/$NODE_TARBALL" -C "$RUNTIME_DIR/_node_dl"
+NODE_EXTRACTED=$(find "$RUNTIME_DIR/_node_dl" -maxdepth 1 -type d -name "node-v*" | head -1)
+[ -d "$NODE_EXTRACTED" ] || die "Failed to extract Node.js"
+mv "$NODE_EXTRACTED" "$NODE_HOME"
+rm -rf "$RUNTIME_DIR/_node_dl"
+
+NODE_BIN="$NODE_HOME/bin/node"
+[ -x "$NODE_BIN" ] || die "Node binary not found at $NODE_BIN"
+info "Node.js ready ($("$NODE_BIN" --version))"
+
+info "Installing npm packages (docx, pptxgenjs) into runtime..."
+"$NODE_HOME/bin/npm" install --prefix "$NODE_HOME" docx pptxgenjs --quiet 2>/dev/null
+info "npm packages installed."
+
+# ── Step 3c: Create tools directory for on-demand installs ───────────────────
+# The tools/ directory is used by the skill dependency installer at runtime.
+# Pre-create it so the PATH entries are valid even before any tools are installed.
+
+mkdir -p "$RUNTIME_DIR/tools/bin" "$RUNTIME_DIR/tools/lib" "$RUNTIME_DIR/tools/share"
+info "Tools directory prepared (runtime/tools/)."
+
 # ── Step 4: Install Electron dependencies ─────────────────────────────────────
 info "Installing desktop npm dependencies..."
 (cd "$DESKTOP_DIR" && npm ci)

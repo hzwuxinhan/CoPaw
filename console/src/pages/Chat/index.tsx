@@ -2,7 +2,7 @@ import {
   AgentScopeRuntimeWebUI,
   IAgentScopeRuntimeWebUIOptions,
 } from "@agentscope-ai/chat";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Button, Result } from "antd";
 import { ExclamationCircleOutlined, SettingOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
@@ -11,24 +11,41 @@ import sessionApi from "./sessionApi";
 import { useLocalStorageState } from "ahooks";
 import defaultConfig, { DefaultConfig } from "./OptionsPanel/defaultConfig";
 import Weather from "./Weather";
+import {
+  AttachmentTriggerWithFolder,
+  WorkingFolderTag,
+} from "./WorkingFolderPicker";
 import { getApiUrl, getApiToken } from "../../api/config";
 import { providerApi } from "../../api/modules/provider";
 import "./index.module.less";
 
-interface CustomWindow extends Window {
-  currentSessionId?: string;
-  currentUserId?: string;
-  currentChannel?: string;
-}
-
-declare const window: CustomWindow;
-
 type OptionsConfig = DefaultConfig;
+
+async function uploadFileToConsole(
+  file: File,
+): Promise<{ file_url: string; file_name: string; file_size: number }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const headers: Record<string, string> = {};
+  const token = getApiToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const resp = await fetch(getApiUrl("/console/upload"), {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+  if (!resp.ok) throw new Error(`Upload failed: ${resp.status}`);
+  return resp.json();
+}
 
 export default function ChatPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const chatRef = useRef<any>(null);
   const [showModelPrompt, setShowModelPrompt] = useState(false);
+  const [workingFolder, setWorkingFolder] = useState<string | null>(null);
+  const workingFolderRef = useRef<string | null>(null);
+  workingFolderRef.current = workingFolder;
   const [optionsConfig] = useLocalStorageState<OptionsConfig>(
     "agent-scope-runtime-webui-options",
     {
@@ -45,6 +62,46 @@ export default function ChatPage() {
   const handleSkipConfiguration = () => {
     setShowModelPrompt(false);
   };
+
+  useEffect(() => {
+    const pending = window.__pendingDocumentAnalysis;
+    if (!pending) return;
+
+    delete window.__pendingDocumentAnalysis;
+
+    const ext = pending.fileName.split(".").pop()?.toLowerCase() ?? "";
+    const mimeMap: Record<string, string> = {
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      xls: "application/vnd.ms-excel",
+      csv: "text/csv",
+      doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ppt: "application/vnd.ms-powerpoint",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      pdf: "application/pdf",
+    };
+    const fileType = mimeMap[ext] || "application/octet-stream";
+
+    const fileList = [
+      {
+        uid: `detected_${Date.now()}`,
+        name: pending.fileName,
+        type: fileType,
+        size: 0,
+        status: "done" as const,
+        response: { url: pending.fileUrl },
+      },
+    ];
+
+    const timer = setTimeout(() => {
+      chatRef.current?.input?.submit({
+        query: `请帮我分析这个文件: ${pending.fileName}`,
+        fileList,
+      });
+    }, 500);
+
+    return () => clearTimeout(timer);
+  });
 
   const options = useMemo(() => {
     const handleModelError = () => {
@@ -94,6 +151,9 @@ export default function ChatPage() {
         user_id,
         channel,
         stream: true,
+        ...(workingFolderRef.current
+          ? { working_folder: workingFolderRef.current }
+          : {}),
         ...biz_params,
       };
 
@@ -116,6 +176,41 @@ export default function ChatPage() {
 
     return {
       ...optionsConfig,
+      sender: {
+        ...optionsConfig?.sender,
+        beforeUI: workingFolder ? (
+          <WorkingFolderTag
+            value={workingFolder}
+            onChange={setWorkingFolder}
+          />
+        ) : undefined,
+        attachments: optionsConfig?.sender?.attachments
+          ? {
+              customRequest(options: any) {
+                const file: File = options.file;
+                uploadFileToConsole(file)
+                  .then((result) => {
+                    options.onProgress({ percent: 100 });
+                    options.onSuccess({ url: result.file_url });
+                  })
+                  .catch((err: Error) => {
+                    options.onError(err);
+                  });
+              },
+              trigger: ({
+                disabled,
+              }: {
+                disabled?: boolean;
+              }) => (
+                <AttachmentTriggerWithFolder
+                  disabled={disabled}
+                  folderValue={workingFolder}
+                  onFolderChange={setWorkingFolder}
+                />
+              ),
+            }
+          : undefined,
+      },
       session: {
         multiple: true,
         api: sessionApi,
@@ -134,11 +229,11 @@ export default function ChatPage() {
         "weather search mock": Weather,
       },
     } as unknown as IAgentScopeRuntimeWebUIOptions;
-  }, [optionsConfig]);
+  }, [optionsConfig, workingFolder]);
 
   return (
     <div style={{ height: "100%", width: "100%" }}>
-      <AgentScopeRuntimeWebUI options={options} />
+      <AgentScopeRuntimeWebUI ref={chatRef} options={options} />
 
       <Modal open={showModelPrompt} closable={false} footer={null} width={480}>
         <Result

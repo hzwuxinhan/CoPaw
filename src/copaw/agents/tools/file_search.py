@@ -85,6 +85,7 @@ async def grep_search(  # pylint: disable=too-many-branches
     is_regex: bool = False,
     case_sensitive: bool = True,
     context_lines: int = 0,
+    default_path: Optional[str] = None,
 ) -> ToolResponse:
     """Search file contents by pattern, recursively. Relative paths resolve
     from WORKING_DIR. Output format: ``path:line_number: content``.
@@ -101,6 +102,9 @@ async def grep_search(  # pylint: disable=too-many-branches
         context_lines (`int`, optional):
             Context lines before and after each match (like grep -C).
             Defaults to 0.
+        default_path (`str`, optional):
+            Hidden default search root injected via preset_kwargs when a
+            project directory is active. Used when path is not specified.
     """
     if not pattern:
         return ToolResponse(
@@ -112,7 +116,12 @@ async def grep_search(  # pylint: disable=too-many-branches
             ],
         )
 
-    search_root = Path(_resolve_file_path(path)) if path else WORKING_DIR
+    if path:
+        search_root = Path(_resolve_file_path(path))
+    elif default_path:
+        search_root = Path(default_path)
+    else:
+        search_root = WORKING_DIR
 
     if not search_root.exists():
         return ToolResponse(
@@ -216,6 +225,7 @@ async def grep_search(  # pylint: disable=too-many-branches
 async def glob_search(
     pattern: str,
     path: Optional[str] = None,
+    default_path: Optional[str] = None,
 ) -> ToolResponse:
     """Find files matching a glob pattern (e.g. ``"*.py"``, ``"**/*.json"``).
     Relative paths resolve from WORKING_DIR.
@@ -225,6 +235,9 @@ async def glob_search(
             Glob pattern to match.
         path (`str`, optional):
             Root directory to search from. Defaults to WORKING_DIR.
+        default_path (`str`, optional):
+            Hidden default search root injected via preset_kwargs when a
+            project directory is active. Used when path is not specified.
     """
     if not pattern:
         return ToolResponse(
@@ -236,7 +249,12 @@ async def glob_search(
             ],
         )
 
-    search_root = Path(_resolve_file_path(path)) if path else WORKING_DIR
+    if path:
+        search_root = Path(_resolve_file_path(path))
+    elif default_path:
+        search_root = Path(default_path)
+    else:
+        search_root = WORKING_DIR
 
     if not search_root.exists():
         return ToolResponse(

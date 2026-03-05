@@ -110,6 +110,15 @@ async function bootstrap(): Promise<void> {
     ipcMain.handle("arena:login", () => {
       return openArenaLoginWindow(port);
     });
+    ipcMain.handle("select-folder", async () => {
+      if (!mainWindow) return null;
+      const result = await dialog.showOpenDialog(mainWindow, {
+        properties: ["openDirectory"],
+        title: "Select Working Folder",
+      });
+      if (result.canceled || !result.filePaths.length) return null;
+      return result.filePaths[0];
+    });
   } catch (err) {
     console.error("[main] Failed to start:", err);
     updateSplashStatus("Startup failed. Check logs.");

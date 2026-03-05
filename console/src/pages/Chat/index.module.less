@@ -16,6 +16,19 @@
   height: 100% !important;
 }
 
+/* Welcome description: allow long text to wrap instead of overflowing in one line. */
+:global(
+    [class*="chat-anywhere-welcome-default"] [class*="welcome-default-description"]
+  ),
+:global([class*="chat-anywhere-welcome-default"] [class*="description"]),
+:global([class*="message-list-welcome"] [class*="description"]) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.6;
+  max-width: min(60ch, 100%);
+}
+
 /* Disabled input overlay */
 .chatDisabledOverlay {
   position: relative;

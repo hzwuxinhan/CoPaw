@@ -17,6 +17,7 @@ def build_env_context(
     user_id: Optional[str] = None,
     channel: Optional[str] = None,
     working_dir: Optional[str] = None,
+    project_dir: Optional[str] = None,
     add_hint: bool = True,
 ) -> str:
     """
@@ -27,6 +28,7 @@ def build_env_context(
         user_id: Current user ID
         channel: Current channel name
         working_dir: Working directory path
+        project_dir: User-specified project directory for local work
         add_hint: Whether to add hint context
     Returns:
         Formatted environment context string
@@ -41,6 +43,16 @@ def build_env_context(
 
     if working_dir is not None:
         parts.append(f"- 工作目录: {working_dir}")
+
+    if project_dir is not None:
+        parts.append(
+            f"- 用户指定的项目工作目录: {project_dir}\n"
+            "  重要: 用户希望你在此项目目录中工作。\n"
+            "  - 执行 shell 命令时默认在此目录下执行\n"
+            "  - 文件读写的相对路径从此目录解析\n"
+            "  - 搜索文件时默认搜索此目录\n"
+            "  - 请优先了解项目结构再进行修改",
+        )
 
     if add_hint:
         parts.append(

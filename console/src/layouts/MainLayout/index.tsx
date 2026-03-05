@@ -47,6 +47,22 @@ export default function MainLayout() {
     }
   }, [currentPath, navigate]);
 
+  useEffect(() => {
+    if (!window.electronAPI?.onDocumentDetected) return;
+
+    const cleanup = window.electronAPI.onDocumentDetected((_event, data) => {
+      if (data.type === "office" && data.filePath && data.fileName) {
+        window.__pendingDocumentAnalysis = {
+          fileName: data.fileName,
+          fileUrl: `file://${data.filePath}`,
+        };
+        navigate("/chat");
+      }
+    });
+
+    return cleanup;
+  }, [navigate]);
+
   return (
     <Layout style={{ height: "100vh" }}>
       <Sidebar selectedKey={selectedKey} />

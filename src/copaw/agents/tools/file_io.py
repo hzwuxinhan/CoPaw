@@ -11,12 +11,16 @@ from agentscope.tool import ToolResponse
 from ...constant import WORKING_DIR
 
 
-def _resolve_file_path(file_path: str) -> str:
+def _resolve_file_path(
+    file_path: str,
+    base_dir: Optional[Path] = None,
+) -> str:
     """Resolve file path: use absolute path as-is,
-    resolve relative path from WORKING_DIR.
+    resolve relative path from *base_dir* (or WORKING_DIR).
 
     Args:
         file_path: The input file path (absolute or relative).
+        base_dir: Optional base directory for relative paths.
 
     Returns:
         The resolved absolute file path as string.
@@ -24,14 +28,15 @@ def _resolve_file_path(file_path: str) -> str:
     path = Path(file_path)
     if path.is_absolute():
         return str(path)
-    else:
-        return str(WORKING_DIR / file_path)
+    root = base_dir if base_dir is not None else WORKING_DIR
+    return str(root / file_path)
 
 
 async def read_file(  # pylint: disable=too-many-return-statements
     file_path: str,
     start_line: Optional[int] = None,
     end_line: Optional[int] = None,
+    base_dir: Optional[Path] = None,
 ) -> ToolResponse:
     """Read a file. Relative paths resolve from WORKING_DIR.
 
@@ -45,9 +50,12 @@ async def read_file(  # pylint: disable=too-many-return-statements
             First line to read (1-based, inclusive).
         end_line (`int`, optional):
             Last line to read (1-based, inclusive).
+        base_dir (`Optional[Path]`, optional):
+            Hidden base directory for relative path resolution, injected
+            via preset_kwargs when a project directory is active.
     """
 
-    file_path = _resolve_file_path(file_path)
+    file_path = _resolve_file_path(file_path, base_dir=base_dir)
 
     if not os.path.exists(file_path):
         return ToolResponse(
@@ -142,6 +150,7 @@ async def read_file(  # pylint: disable=too-many-return-statements
 async def write_file(
     file_path: str,
     content: str,
+    base_dir: Optional[Path] = None,
 ) -> ToolResponse:
     """Create or overwrite a file. Relative paths resolve from WORKING_DIR.
 
@@ -150,6 +159,9 @@ async def write_file(
             Path to the file.
         content (`str`):
             Content to write.
+        base_dir (`Optional[Path]`, optional):
+            Hidden base directory for relative path resolution, injected
+            via preset_kwargs when a project directory is active.
     """
 
     if not file_path:
@@ -162,7 +174,7 @@ async def write_file(
             ],
         )
 
-    file_path = _resolve_file_path(file_path)
+    file_path = _resolve_file_path(file_path, base_dir=base_dir)
 
     try:
         with open(file_path, "w", encoding="utf-8") as file:
@@ -190,6 +202,7 @@ async def edit_file(
     file_path: str,
     old_text: str,
     new_text: str,
+    base_dir: Optional[Path] = None,
 ) -> ToolResponse:
     """Find-and-replace text in a file. All occurrences of old_text are
     replaced with new_text. Relative paths resolve from WORKING_DIR.
@@ -201,9 +214,12 @@ async def edit_file(
             Exact text to find.
         new_text (`str`):
             Replacement text.
+        base_dir (`Optional[Path]`, optional):
+            Hidden base directory for relative path resolution, injected
+            via preset_kwargs when a project directory is active.
     """
 
-    response = await read_file(file_path=file_path)
+    response = await read_file(file_path=file_path, base_dir=base_dir)
     if response.content and len(response.content) > 0:
         error_text = response.content[0].get("text", "")
         if error_text.startswith("Error:"):
@@ -230,7 +246,11 @@ async def edit_file(
         )
 
     new_content = content.replace(old_text, new_text)
-    write_response = await write_file(file_path=file_path, content=new_content)
+    write_response = await write_file(
+        file_path=file_path,
+        content=new_content,
+        base_dir=base_dir,
+    )
 
     if write_response.content and len(write_response.content) > 0:
         write_text = write_response.content[0].get("text", "")
@@ -250,6 +270,7 @@ async def edit_file(
 async def append_file(
     file_path: str,
     content: str,
+    base_dir: Optional[Path] = None,
 ) -> ToolResponse:
     """Append content to the end of a file. Relative paths resolve from
     WORKING_DIR.
@@ -259,6 +280,9 @@ async def append_file(
             Path to the file.
         content (`str`):
             Content to append.
+        base_dir (`Optional[Path]`, optional):
+            Hidden base directory for relative path resolution, injected
+            via preset_kwargs when a project directory is active.
     """
 
     if not file_path:
@@ -271,7 +295,7 @@ async def append_file(
             ],
         )
 
-    file_path = _resolve_file_path(file_path)
+    file_path = _resolve_file_path(file_path, base_dir=base_dir)
 
     try:
         with open(file_path, "a", encoding="utf-8") as file:

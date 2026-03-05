@@ -9,14 +9,14 @@ const defaultConfig = {
     },
   },
   sender: {
-    attachments: false,
+    attachments: true,
     maxLength: 10000,
     disclaimer: "Works for you, grows with you",
   },
   welcome: {
-    greeting: "你好，我是你的AI助手",
+    greeting: "你好，我是你的本地工作伴侣",
     description:
-      "我可以帮你使用Arena平台、发送 WhatsApp 消息、分析 YouTube 视频等。",
+      "我可以帮你处理本地文件、分析数据、推进日常任务。点击下方「Work in folder」选择一个文件夹，我就能直接在里面帮你工作。",
     prompts: [
       {
         value: "查询主播联系方式",

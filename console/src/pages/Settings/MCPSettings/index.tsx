@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { mcpApi } from "../../../api/modules/mcp";
 import type { MCPClientInfo } from "../../../api/types";
 import ArenaSection from "./ArenaSection";
+import TelegramSection from "./TelegramSection";
 import WhatsAppSection from "./WhatsAppSection";
 import YouTubeSection from "./YouTubeSection";
 import styles from "./index.module.less";
@@ -32,9 +33,10 @@ export default function MCPSettingsPage() {
   );
 
   const hasArena = enabledKeys.has("arena_api");
+  const hasTelegram = enabledKeys.has("telegram");
   const hasWhatsApp = enabledKeys.has("whatsapp");
   const hasYouTube = enabledKeys.has("youtube");
-  const hasAny = hasArena || hasWhatsApp || hasYouTube;
+  const hasAny = hasArena || hasTelegram || hasWhatsApp || hasYouTube;
 
   if (loading) {
     return (
@@ -68,6 +70,16 @@ export default function MCPSettingsPage() {
             <p className={styles.mcpGroupDesc}>{t("mcpSettings.group.arenaDesc")}</p>
           </div>
           <ArenaSection />
+        </div>
+      )}
+
+      {hasTelegram && (
+        <div className={styles.mcpGroup}>
+          <div className={styles.mcpGroupHeader}>
+            <h3 className={styles.mcpGroupTitle}>{t("mcpSettings.group.telegram")}</h3>
+            <p className={styles.mcpGroupDesc}>{t("mcpSettings.group.telegramDesc")}</p>
+          </div>
+          <TelegramSection />
         </div>
       )}
 

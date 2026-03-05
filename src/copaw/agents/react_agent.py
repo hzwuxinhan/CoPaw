@@ -6,6 +6,7 @@ with integrated tools, skills, and memory management.
 """
 import logging
 import os
+from pathlib import Path
 from typing import Any, List, Literal, Optional, Type
 
 from agentscope.agent import ReActAgent
@@ -24,12 +25,15 @@ from .skills_manager import (
     list_available_skills,
 )
 from .tools import (
+    append_file,
     browser_use,
     create_memory_search_tool,
     desktop_screenshot,
     edit_file,
     execute_shell_command,
     get_current_time,
+    glob_search,
+    grep_search,
     list_mcp_servers,
     read_file,
     send_file_to_user,
@@ -76,6 +80,7 @@ class CoPawAgent(ReActAgent):
         memory_manager: MemoryManager | None = None,
         max_iters: int = 50,
         max_input_length: int = 128 * 1024,  # 128K = 131072 tokens
+        project_dir: Optional[str] = None,
     ):
         """Initialize CoPawAgent.
 
@@ -90,10 +95,14 @@ class CoPawAgent(ReActAgent):
                 (default: 50)
             max_input_length: Maximum input length in tokens for model
                 context window (default: 128K = 131072)
+            project_dir: Optional user-specified project directory.
+                When set, file/shell/search tools default to this
+                directory instead of WORKING_DIR.
         """
         self._env_context = env_context
         self._max_input_length = max_input_length
         self._mcp_clients = mcp_clients or []
+        self._project_dir = project_dir
 
         # Memory compaction threshold: configurable ratio of max_input_length
         self._memory_compact_threshold = int(
@@ -144,16 +153,58 @@ class CoPawAgent(ReActAgent):
     def _create_toolkit(self) -> Toolkit:
         """Create and populate toolkit with built-in tools.
 
+        When a project directory is active, file/shell/search tools are
+        registered with preset_kwargs so they default to the project
+        directory. The hidden kwargs (default_cwd, base_dir,
+        default_path) are removed from the JSON schema and invisible
+        to the model; the model can still override visible params like
+        ``cwd`` or ``path`` when it needs a different location.
+
         Returns:
             Configured toolkit instance
         """
         toolkit = Toolkit()
 
-        # Register built-in tools
-        toolkit.register_tool_function(execute_shell_command)
-        toolkit.register_tool_function(read_file)
-        toolkit.register_tool_function(write_file)
-        toolkit.register_tool_function(edit_file)
+        proj = self._project_dir
+
+        file_preset = (
+            {"base_dir": Path(proj)} if proj else None
+        )
+        shell_preset = (
+            {"default_cwd": Path(proj)} if proj else None
+        )
+        search_preset = (
+            {"default_path": proj} if proj else None
+        )
+
+        toolkit.register_tool_function(
+            execute_shell_command,
+            preset_kwargs=shell_preset,
+        )
+        toolkit.register_tool_function(
+            read_file,
+            preset_kwargs=file_preset,
+        )
+        toolkit.register_tool_function(
+            write_file,
+            preset_kwargs=file_preset,
+        )
+        toolkit.register_tool_function(
+            edit_file,
+            preset_kwargs=file_preset,
+        )
+        toolkit.register_tool_function(
+            append_file,
+            preset_kwargs=file_preset,
+        )
+        toolkit.register_tool_function(
+            grep_search,
+            preset_kwargs=search_preset,
+        )
+        toolkit.register_tool_function(
+            glob_search,
+            preset_kwargs=search_preset,
+        )
         toolkit.register_tool_function(browser_use)
         toolkit.register_tool_function(desktop_screenshot)
         toolkit.register_tool_function(send_file_to_user)

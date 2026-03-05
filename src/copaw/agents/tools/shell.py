@@ -20,6 +20,7 @@ async def execute_shell_command(
     command: str,
     timeout: int = 60,
     cwd: Optional[Path] = None,
+    default_cwd: Optional[Path] = None,
 ) -> ToolResponse:
     """Execute given command and return the return code, standard output and
     error within <returncode></returncode>, <stdout></stdout> and
@@ -34,6 +35,9 @@ async def execute_shell_command(
         cwd (`Optional[Path]`, defaults to `None`):
             The working directory for the command execution.
             If None, defaults to WORKING_DIR.
+        default_cwd (`Optional[Path]`, defaults to `None`):
+            Default cwd injected via preset_kwargs when a project
+            directory is active. Used when cwd is not specified by the caller.
 
     Returns:
         `ToolResponse`:
@@ -44,13 +48,35 @@ async def execute_shell_command(
 
     cmd = (command or "").strip()
 
-    # Set working directory
-    working_dir = cwd if cwd is not None else WORKING_DIR
+    # Set working directory: explicit cwd > default_cwd > WORKING_DIR
+    working_dir = cwd if cwd is not None else (default_cwd or WORKING_DIR)
 
     try:
         env = os.environ.copy()
-        bin_dir = str(WORKING_DIR / "bin")
-        env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+        extra_paths = [str(WORKING_DIR / "bin")]
+
+        runtime_dir = os.environ.get("COPAW_RUNTIME_DIR")
+        if runtime_dir:
+            extra_paths.append(os.path.join(runtime_dir, "python", "bin"))
+            extra_paths.append(os.path.join(runtime_dir, "tools", "bin"))
+            extra_paths.append(os.path.join(runtime_dir, "node", "bin"))
+
+            tools_lib = os.path.join(runtime_dir, "tools", "lib")
+            if os.path.isdir(tools_lib):
+                existing = env.get("DYLD_LIBRARY_PATH", "")
+                env["DYLD_LIBRARY_PATH"] = (
+                    tools_lib + os.pathsep + existing if existing else tools_lib
+                )
+
+            node_modules = os.path.join(runtime_dir, "node", "node_modules")
+            if os.path.isdir(node_modules):
+                env["NODE_PATH"] = node_modules
+
+            tessdata = os.path.join(runtime_dir, "tools", "share", "tessdata")
+            if os.path.isdir(tessdata):
+                env["TESSDATA_PREFIX"] = tessdata
+
+        env["PATH"] = os.pathsep.join(extra_paths) + os.pathsep + env.get("PATH", "")
 
         proc = await asyncio.create_subprocess_shell(
             cmd,

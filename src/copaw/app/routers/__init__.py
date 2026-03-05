@@ -14,7 +14,9 @@ from ..crons.api import router as cron_router
 from ..runner.api import router as runner_router
 from .arena import router as arena_router
 from .console import router as console_router
+from .telegram import router as telegram_router
 from .whatsapp import router as whatsapp_router
+from .tools import router as tools_router
 
 
 router = APIRouter()
@@ -30,6 +32,8 @@ router.include_router(ollama_models_router)
 router.include_router(providers_router)
 router.include_router(runner_router)
 router.include_router(skills_router)
+router.include_router(telegram_router)
+router.include_router(tools_router)
 router.include_router(whatsapp_router)
 router.include_router(workspace_router)
 router.include_router(envs_router)

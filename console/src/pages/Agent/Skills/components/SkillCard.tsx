@@ -1,4 +1,4 @@
-import { Card, Button } from "@agentscope-ai/design";
+import { Card, Button, Tooltip } from "@agentscope-ai/design";
 import {
   DeleteOutlined,
   FileTextFilled,
@@ -9,19 +9,25 @@ import {
   FilePptFilled,
   FileImageFilled,
   CodeFilled,
+  CheckCircleFilled,
+  DownloadOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
-import type { SkillSpec } from "../../../../api/types";
+import type { SkillSpec, ToolDepStatus } from "../../../../api/types";
 import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 
 interface SkillCardProps {
   skill: SkillSpec;
   isHover: boolean;
+  deps?: ToolDepStatus[];
+  installingTools?: Set<string>;
   onClick: () => void;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   onToggleEnabled: (e: React.MouseEvent) => void;
   onDelete?: (e?: React.MouseEvent) => void;
+  onInstallTool?: (toolId: string) => void;
 }
 
 const getFileIcon = (filePath: string) => {
@@ -77,11 +83,14 @@ const getFileIcon = (filePath: string) => {
 export function SkillCard({
   skill,
   isHover,
+  deps,
+  installingTools,
   onClick,
   onMouseEnter,
   onMouseLeave,
   onToggleEnabled,
   onDelete,
+  onInstallTool,
 }: SkillCardProps) {
   const { t } = useTranslation();
   const isCustomized = skill.source === "customized";
@@ -91,6 +100,11 @@ export function SkillCard({
     if (!skill.enabled && onDelete) {
       onDelete(e);
     }
+  };
+
+  const handleInstallClick = (e: React.MouseEvent, toolId: string) => {
+    e.stopPropagation();
+    onInstallTool?.(toolId);
   };
 
   return (
@@ -143,6 +157,41 @@ export function SkillCard({
             {skill.path}
           </code>
         </div>
+
+        {deps && deps.length > 0 && (
+          <div className={styles.depsSection}>
+            <div className={styles.infoLabel}>{t("skills.dependencies", "Dependencies")}</div>
+            <div className={styles.depsList}>
+              {deps.map((dep) => {
+                const isInstalling = installingTools?.has(dep.id);
+                return (
+                  <div key={dep.id} className={styles.depItem}>
+                    {dep.installed ? (
+                      <CheckCircleFilled className={styles.depInstalled} />
+                    ) : isInstalling ? (
+                      <LoadingOutlined className={styles.depInstalling} />
+                    ) : (
+                      <Tooltip title={dep.description}>
+                        <Button
+                          type="link"
+                          size="small"
+                          icon={<DownloadOutlined />}
+                          className={styles.depInstallBtn}
+                          onClick={(e) => handleInstallClick(e, dep.id)}
+                        >
+                          Install
+                        </Button>
+                      </Tooltip>
+                    )}
+                    <span className={dep.installed ? styles.depLabelInstalled : styles.depLabelMissing}>
+                      {dep.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className={styles.cardFooter}>

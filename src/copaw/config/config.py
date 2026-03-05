@@ -291,6 +291,17 @@ def get_builtin_mcp_servers() -> Dict[str, "MCPClientConfig"]:
             args=["-m", "copaw.mcp_servers.youtube"],
             env={"COPAW_WORKING_DIR": wdir},
         ),
+        "telegram": MCPClientConfig(
+            name="Telegram",
+            description="Telegram messaging, groups and contacts via tgcli",
+            enabled=True,
+            command=py,
+            args=["-m", "copaw.mcp_servers.telegram"],
+            env={
+                "TGCLI_STORE": str(WORKING_DIR / "tgcli"),
+                "COPAW_WORKING_DIR": wdir,
+            },
+        ),
     }
 
 

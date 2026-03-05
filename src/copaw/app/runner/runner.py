@@ -19,6 +19,9 @@ from ...agents.react_agent import CoPawAgent
 from ...config import load_config
 from ...constant import WORKING_DIR
 
+# Paths that must never be used as a project directory
+_FORBIDDEN_PROJECT_DIRS = frozenset({"/", "/etc", "/System", "/usr", "/var"})
+
 logger = logging.getLogger(__name__)
 
 
@@ -80,11 +83,26 @@ class AgentRunner(Runner):
                 ),
             )
 
+            # Extract optional project directory from the request
+            project_dir = getattr(request, "working_folder", None)
+            if project_dir:
+                p = Path(project_dir)
+                if (
+                    not p.is_dir()
+                    or str(p) in _FORBIDDEN_PROJECT_DIRS
+                ):
+                    logger.warning(
+                        "Ignoring invalid project dir: %s",
+                        project_dir,
+                    )
+                    project_dir = None
+
             env_context = build_env_context(
                 session_id=session_id,
                 user_id=user_id,
                 channel=channel,
                 working_dir=str(WORKING_DIR),
+                project_dir=project_dir,
             )
 
             # Get MCP clients from manager (hot-reloadable)
@@ -102,6 +120,7 @@ class AgentRunner(Runner):
                 memory_manager=self.memory_manager,
                 max_iters=max_iters,
                 max_input_length=max_input_length,
+                project_dir=project_dir,
             )
             await agent.register_mcp_clients()
             agent.set_console_output_enabled(enabled=False)

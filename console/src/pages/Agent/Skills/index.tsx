@@ -13,10 +13,13 @@ function SkillsPage() {
     skills,
     loading,
     importing,
+    installingTools,
     createSkill,
     importFromHub,
     toggleEnabled,
     deleteSkill,
+    installTool,
+    getSkillDeps,
   } = useSkills();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -216,11 +219,14 @@ function SkillsPage() {
                 key={skill.name}
                 skill={skill}
                 isHover={hoverKey === skill.name}
+                deps={getSkillDeps(skill.name)}
+                installingTools={installingTools}
                 onClick={() => handleEdit(skill)}
                 onMouseEnter={() => setHoverKey(skill.name)}
                 onMouseLeave={() => setHoverKey(null)}
                 onToggleEnabled={(e) => handleToggleEnabled(skill, e)}
                 onDelete={(e) => handleDelete(skill, e)}
+                onInstallTool={installTool}
               />
             ))}
         </div>

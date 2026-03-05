@@ -1,6 +1,6 @@
 ---
 name: youtube_analysis
-description: "YouTube 视频深度分析。当用户提供 YouTube 链接或提到分析 YouTube 视频时使用。支持视频元数据获取、播放数据分析、字幕提取与内容总结、互动指标评估。"
+description: "YouTube 视频深度分析与热门视频发现。当用户提供 YouTube 链接、提到分析 YouTube 视频、或想了解 YouTube 热门/趋势视频时使用。支持视频元数据获取、播放数据分析、字幕提取与内容总结、互动指标评估、以及获取指定地区的热门视频排行。"
 metadata: { "copaw": { "emoji": "📺" } }
 ---
 
@@ -17,6 +17,46 @@ metadata: { "copaw": { "emoji": "📺" } }
    - `"oembed"` — 数据有限（无播放量、点赞数等），返回中通常附带 `note` 字段说明。此时应提示用户：「当前仅获取到基础信息。如需完整的播放数据和互动指标，请前往 **设置 > MCP 工具 > YouTube** 配置 YouTube API Key。」
 
 即使数据有限，仍应基于已有信息尽可能给出有价值的分析。
+
+## 热门视频发现
+
+当用户想了解 YouTube 热门视频、趋势内容、或特定地区/分类的流行视频时，使用 `get_trending_videos` 工具。
+
+### 前置条件
+
+此功能**必须配置 YouTube API Key**。如果未配置，提示用户前往 **设置 > MCP 工具 > YouTube** 配置 API Key。
+
+### 使用方式
+
+调用 `get_trending_videos`，支持以下参数：
+- `region_code`：地区代码（ISO 3166-1 alpha-2），如 US、JP、TW、HK、GB、KR 等，默认 US
+- `category_id`：视频分类 ID（可选），常用分类：
+  - `10` — 音乐
+  - `17` — 体育
+  - `20` — 游戏
+  - `24` — 娱乐
+  - `25` — 新闻与政治
+  - `28` — 科学与技术
+  - 留空则返回所有分类的综合热门
+- `max_results`：返回数量，1-50，默认 10
+
+### 输出格式
+
+```
+## 🔥 YouTube 热门视频（{地区}）
+
+| # | 标题 | 频道 | 播放量 | 点赞数 | 时长 |
+|---|------|------|--------|--------|------|
+| 1 | {title} | {channelName} | {viewCount} | {likeCount} | {duration} |
+| ... | ... | ... | ... | ... | ... |
+
+### 趋势洞察
+{基于热门视频内容、分类、频道的趋势分析}
+```
+
+### 组合使用
+
+可以先用 `get_trending_videos` 获取热门列表，再用 `analyze_youtube_video` 深入分析其中感兴趣的视频，实现「发现 → 深度分析」的完整工作流。
 
 ## 分析工作流
 

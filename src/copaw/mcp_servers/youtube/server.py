@@ -120,6 +120,93 @@ def _get_transcript(video_id: str) -> str | None:
 
 
 @mcp.tool()
+async def get_trending_videos(
+    region_code: str = "US",
+    category_id: str = "",
+    max_results: int = 10,
+) -> str:
+    """获取 YouTube 指定地区的热门视频列表。返回视频标题、频道、播放量、点赞数等信息。
+
+    Args:
+        region_code: ISO 3166-1 alpha-2 地区代码，例如 US、JP、TW、HK、GB 等，默认 US。
+        category_id: YouTube 视频分类 ID（可选），例如 10=音乐、20=游戏、25=新闻。留空返回所有分类。
+        max_results: 返回视频数量，1-50，默认 10。
+    """
+    api_key = _load_api_key()
+    if not api_key:
+        return json.dumps(
+            {
+                "error": "需要 YouTube API Key 才能获取热门视频。请在配置中设置 YouTube API Key。"
+            },
+            ensure_ascii=False,
+        )
+
+    max_results = max(1, min(50, max_results))
+
+    params = {
+        "part": "snippet,statistics,contentDetails",
+        "chart": "mostPopular",
+        "regionCode": region_code,
+        "maxResults": str(max_results),
+        "key": api_key,
+    }
+    if category_id:
+        params["videoCategoryId"] = category_id
+
+    try:
+        async with httpx.AsyncClient(verify=False, timeout=15) as client:
+            resp = await client.get(
+                "https://www.googleapis.com/youtube/v3/videos", params=params
+            )
+            data = resp.json()
+    except Exception as e:
+        return json.dumps(
+            {"error": f"请求 YouTube API 失败: {e}"}, ensure_ascii=False
+        )
+
+    if "error" in data:
+        return json.dumps(
+            {"error": data["error"].get("message", str(data["error"]))},
+            ensure_ascii=False,
+        )
+
+    videos = []
+    for item in data.get("items", []):
+        snippet = item.get("snippet", {})
+        stats = item.get("statistics", {})
+        content = item.get("contentDetails", {})
+        thumbnails = snippet.get("thumbnails", {})
+        thumb_url = (
+            thumbnails.get("maxres", thumbnails.get("high", thumbnails.get("default", {})))
+            .get("url", "")
+        )
+        videos.append(
+            {
+                "videoId": item.get("id", ""),
+                "title": snippet.get("title", ""),
+                "channelName": snippet.get("channelTitle", ""),
+                "publishedAt": snippet.get("publishedAt", ""),
+                "duration": content.get("duration", ""),
+                "viewCount": stats.get("viewCount", ""),
+                "likeCount": stats.get("likeCount", ""),
+                "commentCount": stats.get("commentCount", ""),
+                "thumbnailUrl": thumb_url,
+                "url": f"https://www.youtube.com/watch?v={item.get('id', '')}",
+            }
+        )
+
+    result = {
+        "regionCode": region_code,
+        "totalResults": len(videos),
+        "videos": videos,
+    }
+    if category_id:
+        result["categoryId"] = category_id
+
+    return json.dumps(result, ensure_ascii=False)
+
+
+@mcp.tool()
 async def analyze_youtube_video(url: str) -> str:
     """分析 YouTube 视频的播放数据、互动指标和内容。返回视频元数据（播放量、点赞数、评论数、标签等）和字幕文本。"""
     video_id = _extract_video_id(url)

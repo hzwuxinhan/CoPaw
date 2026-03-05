@@ -271,6 +271,9 @@ async def install_builtin_mcp_server(
     if key == "whatsapp":
         from .whatsapp import ensure_wacli
         await ensure_wacli(_get_runtime_bin_dir())
+    elif key == "telegram":
+        from .telegram import ensure_tgcli
+        await ensure_tgcli()
 
     config.mcp.clients[key] = builtin[key]
     save_config(config)

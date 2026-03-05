@@ -217,64 +217,70 @@ def init_cmd(force: bool, use_defaults: bool, accept_security: bool) -> None:
         click.echo(f"\n✓ Configuration saved to {config_path}")
 
     # --- LLM provider and model configuration ---
-    data = load_providers_json()
-    has_llm = bool(data.active_llm.provider_id and data.active_llm.model)
+    try:
+        data = load_providers_json()
+        has_llm = bool(data.active_llm.provider_id and data.active_llm.model)
 
-    if has_llm:
-        click.echo(
-            f"\n✓ LLM already configured: "
-            f"{data.active_llm.provider_id} / {data.active_llm.model}",
-        )
-        if not use_defaults and prompt_confirm(
-            "Reconfigure LLM provider?",
-            default=False,
-        ):
-            click.echo("\n=== LLM Provider Configuration ===")
-            configure_providers_interactive(use_defaults=False)
+        if has_llm:
+            click.echo(
+                f"\n✓ LLM already configured: "
+                f"{data.active_llm.provider_id} / {data.active_llm.model}",
+            )
+            if not use_defaults and prompt_confirm(
+                "Reconfigure LLM provider?",
+                default=False,
+            ):
+                click.echo("\n=== LLM Provider Configuration ===")
+                configure_providers_interactive(use_defaults=False)
+            else:
+                click.echo("Skipped LLM configuration.")
         else:
-            click.echo("Skipped LLM configuration.")
-    else:
-        # No active LLM — must configure, cannot skip
-        click.echo("\n=== LLM Provider Configuration (required) ===")
-        configure_providers_interactive(use_defaults=use_defaults)
+            # No active LLM — must configure, cannot skip
+            click.echo("\n=== LLM Provider Configuration (required) ===")
+            configure_providers_interactive(use_defaults=use_defaults)
+    except Exception as exc:
+        click.echo(f"⚠ LLM provider configuration failed: {exc}")
 
     # --- skills (prompt if needed) ---
-    if use_defaults:
-        # Using --defaults: enable all skills, skip existing
-        from ..agents.skills_manager import sync_skills_to_working_dir
-
-        click.echo("Enabling all skills by default (skip existing)...")
-        synced, skipped = sync_skills_to_working_dir(
-            skill_names=None,
-            force=False,
-        )
-        if skipped:
-            click.echo(
-                f"✓ Skills synced: {synced}, skipped (existing): {skipped}",
-            )
-        else:
-            click.echo(f"✓ All {synced} skills enabled.")
-    elif write_config:
-        # Interactive mode and config was written: prompt user
-        skills_choice = prompt_choice(
-            "Configure skills:",
-            options=["all", "none", "custom"],
-            default="all",
-        )
-
-        if skills_choice == "all":
+    try:
+        if use_defaults:
+            # Using --defaults: enable all skills, skip existing
             from ..agents.skills_manager import sync_skills_to_working_dir
 
-            click.echo("Enabling all skills...")
+            click.echo("Enabling all skills by default (skip existing)...")
             synced, skipped = sync_skills_to_working_dir(
                 skill_names=None,
                 force=False,
             )
-            click.echo(f"✓ Skills synced: {synced}, skipped: {skipped}")
-        elif skills_choice == "custom":
-            configure_skills_interactive()
-        else:  # none
-            click.echo("Skipped skills configuration.")
+            if skipped:
+                click.echo(
+                    f"✓ Skills synced: {synced}, skipped (existing): {skipped}",
+                )
+            else:
+                click.echo(f"✓ All {synced} skills enabled.")
+        elif write_config:
+            # Interactive mode and config was written: prompt user
+            skills_choice = prompt_choice(
+                "Configure skills:",
+                options=["all", "none", "custom"],
+                default="all",
+            )
+
+            if skills_choice == "all":
+                from ..agents.skills_manager import sync_skills_to_working_dir
+
+                click.echo("Enabling all skills...")
+                synced, skipped = sync_skills_to_working_dir(
+                    skill_names=None,
+                    force=False,
+                )
+                click.echo(f"✓ Skills synced: {synced}, skipped: {skipped}")
+            elif skills_choice == "custom":
+                configure_skills_interactive()
+            else:  # none
+                click.echo("Skipped skills configuration.")
+    except Exception as exc:
+        click.echo(f"⚠ Skills configuration failed: {exc}")
 
     # --- environment variables ---
     if not use_defaults:
